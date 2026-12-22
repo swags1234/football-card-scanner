@@ -1,5 +1,5 @@
 // Все файлы лежат на устройстве; при новой версии меняется V, и кэш обновляется.
-const V='cards-c86fcdf5d7',FILES=['./', 'core.wasm.js', 'eng.txt', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'onest-cyrillic-wght-normal.woff2', 'onest-latin-ext-wght-normal.woff2', 'onest-latin-wght-normal.woff2', 'sets.js', 'tesseract.min.js', 'worker.min.js'];
+const V='cards-ea81dfd3cf',FILES=['./', 'core.wasm.js', 'eng.txt', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'onest-cyrillic-wght-normal.woff2', 'onest-latin-ext-wght-normal.woff2', 'onest-latin-wght-normal.woff2', 'sets.js', 'tesseract.min.js', 'worker.min.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('cards-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
