@@ -2,87 +2,88 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Сканер футбольных карт</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'self'">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#c9331d">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#16171b">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Сканер карт">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>
-@font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(sofia-sans-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
-@font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(sofia-sans-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(sofia-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
-@font-face{font-family:"Sofia Sans";font-weight:700;font-display:swap;src:url(sofia-sans-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
-@font-face{font-family:"Sofia Sans";font-weight:700;font-display:swap;src:url(sofia-sans-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:"Sofia Sans";font-weight:700;font-display:swap;src:url(sofia-sans-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
-@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(sofia-sans-extra-condensed-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
-@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(sofia-sans-extra-condensed-cyrillic-800-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(sofia-sans-extra-condensed-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1211);--ink:light-dark(#1f1412,#f8ece8);--soft:light-dark(#6b5650,#c5aba4);--line:light-dark(#e5d6d1,#46302c);--red:light-dark(#c9331d,#7f2114);--lemon:#ffe14d;--tint:light-dark(#fdeee9,#2a1a18);--link:light-dark(#b02a16,#ff9c86)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
-h1{font-size:clamp(38px,6vw,52px)}h2{font-size:36px}h3{font-size:24px}p{margin:0;max-width:66ch}
-.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1120px;margin:auto}
-button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
-button{cursor:pointer;border:0;padding:8px 18px;font-weight:700;background:var(--lemon);color:#1f1412}
-button.q{background:none;color:inherit;border:1.5px solid currentColor}button:disabled{opacity:.5;cursor:default}
-input,select{width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
-:focus-visible{outline:3px solid var(--lemon);outline-offset:2px;box-shadow:0 0 0 2px #1f1412}
-label{font-weight:600;font-size:15px;display:grid;gap:4px}[hidden]{display:none!important}
+@font-face{font-family:"Onest Variable";font-weight:100 900;font-display:swap;src:url(onest-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:"Onest Variable";font-weight:100 900;font-display:swap;src:url(onest-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Onest Variable";font-weight:100 900;font-display:swap;src:url(onest-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
+:root{color-scheme:dark;--bg:#16171b;--up:#212329;--ink:#f6f5f2;--soft:#a9abb4;--line:#383b44;--act:linear-gradient(100deg,#ffd9ec,#d9e4ff 30%,#c9fbf0 58%,#fff3b8);--on:#16171b;--mark:#ffe9a3;--sel:#c9fbf0;--slot:#212329;--art:#4a4e59;--r:16px;--font:"Onest Variable",Onest,system-ui,sans-serif}
+:root[data-skin=b]{color-scheme:light;--bg:#fff;--up:#f2f3f5;--ink:#111318;--soft:#5c616d;--line:#d9dce2;--act:#1746ff;--on:#fff;--mark:#ffe169;--sel:#1746ff;--slot:#eef1f8;--art:#aab4cf}
+:root[data-skin=c]{--bg:#0d3b2a;--up:#14503a;--ink:#f7f6ea;--soft:#b3cdbd;--line:#2f6d54;--act:#f8d447;--on:#14271d;--mark:#f8d447;--sel:#f8d447;--slot:#14503a;--art:#4f8f73}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg);scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);overflow-x:clip;padding-bottom:84px;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h1,h2{font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.02em}h3{font-size:18px;line-height:1.25;font-weight:700}
+.note{font-size:14px;color:var(--soft)}
+button,input,select{font:inherit;font-size:16px;min-height:48px;border-radius:12px}
+button{cursor:pointer;border:0;padding:10px 18px;font-weight:700;background:var(--act);color:var(--on)}
+button.q{background:var(--up);color:var(--ink)}button:disabled{background:var(--up);color:var(--soft);cursor:default}
+input,select{width:100%;border:1px solid var(--line);background:var(--up);color:var(--ink);padding:10px 14px}
+label{font-weight:600;font-size:14px;color:var(--soft);display:grid;gap:6px}
+:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.view{max-width:560px;margin:auto;padding:20px 16px 28px;display:grid;gap:16px}.view.wide{max-width:960px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+body:not([data-v=scan]) #scanv,body:not([data-v=look]) #look,body:not([data-v=mine]) #mine{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style></head><body data-v="scan">
 <style>
-#scan{background:var(--red);color:#fff}#scan .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(20px,4vw,56px);align-items:center}
-.say{display:grid;gap:18px;justify-items:start}.slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.slot{position:relative;display:block;aspect-ratio:5/7;border-radius:14px;overflow:hidden;cursor:pointer;background:#fff;color:#1f1412;box-shadow:0 10px 0 #0003}
-.slot.over{outline:4px solid var(--lemon)}.slot:focus-within{outline:4px solid var(--lemon)}
-.slot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.slot svg,.slot img{position:absolute;inset:0;width:100%;height:100%}.slot img{object-fit:contain;background:#1f1412}
-.slot span{position:absolute;inset:auto 0 0;padding:10px 12px;background:#1f1412;color:#fff;font-size:15px;line-height:1.25;font-weight:700;pointer-events:none}
-.extra{grid-column:1/-1;position:relative;display:flex;gap:12px;align-items:center;border:1.5px dashed #fff;border-radius:10px;padding:10px 14px;min-height:56px;font-weight:600;font-size:15px}
-.extra input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.extra:focus-within{outline:4px solid var(--lemon)}.extra img{width:44px;height:44px;object-fit:cover;border-radius:6px}
-.acts{display:flex;flex-wrap:wrap;gap:10px}#go{font-size:19px;min-height:54px;padding-inline:26px}.note{font-size:15px}
-@media(max-width:640px){#scan .in{grid-template-columns:minmax(0,1fr)}}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slot{position:relative;display:block;aspect-ratio:5/7;border-radius:var(--r);overflow:hidden;cursor:pointer;background:var(--slot);color:var(--ink)}
+.slot svg,.slot img{position:absolute;inset:0;width:100%;height:100%}.slot img{object-fit:cover}
+.slot input,.extra input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;cursor:pointer}
+.slot span{position:absolute;inset:auto 0 0;padding:12px 14px;font-size:16px;line-height:1.25;font-weight:700;pointer-events:none}.slot small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.slot:has(img) span{background:#111318d9;color:#fff}.slot:has(img) small{display:none}
+.slot.over,.slot:focus-within,.extra:focus-within{outline:3px solid var(--sel);outline-offset:2px}
+.extra{position:relative;display:flex;gap:12px;align-items:center;min-height:52px;padding:6px 14px;border-radius:12px;background:var(--up);color:var(--ink);font-size:15px}.extra b{font-weight:600}.extra img{width:40px;height:40px;object-fit:cover;border-radius:8px}.extra svg{width:24px;height:24px;flex:none}
+#go{width:100%;min-height:58px;font-size:18px;border-radius:16px}#status{text-align:center;color:var(--ink);font-size:15px}
+#form{display:grid;gap:12px}#scanv:has(#result:not([hidden])) #form{display:none}
 </style>
-<section class="band" id="scan"><div class="in">
-<div class="say"><h1>Какая у тебя карта?</h1>
-<p>Сфотографируй обе стороны. Сканер прочитает номер, игрока и тираж, найдёт карту в чек-листе и предложит выбрать узор фольги.</p>
-<label id="f-coll" style="width:100%;max-width:360px">Коллекция<select id="h-coll" style="color:#1f1412;background:#fff;border-color:#fff"></select></label>
-<div class="acts"><button id="go" disabled>Определить карту</button><button id="clear" class="q" hidden>Новая карта</button></div>
+<main class="view" id="scanv">
+<section id="form"><div id="scan"><h1>Сканер карт</h1></div>
+<div class="slots">
+<label class="slot" data-k="front"><svg viewBox="0 0 250 350" aria-hidden="true" fill="none" stroke="var(--art)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M88 78 52 98l14 42 20-7v96h78v-96l20 7 14-42-36-20c-8 14-66 14-74 0z"/><path d="M112 134l14-9v52M108 177h36"/></svg><input type="file" accept="image/*" id="f-front" aria-label="Фото лицевой стороны"><span>Лицевая<small>Нажми, чтобы снять</small></span></label>
+<label class="slot" data-k="back"><svg viewBox="0 0 250 350" aria-hidden="true" fill="none" stroke="var(--art)" stroke-width="5" stroke-linecap="round"><rect x="46" y="62" width="58" height="38" rx="8"/><path d="M62 81h26M122 74h80M122 92h52M48 134h154M48 158h154M48 182h108"/><rect x="138" y="212" width="66" height="30" rx="8"/><path d="M154 227h8M178 227h10M172 219l-5 16"/></svg><input type="file" accept="image/*" id="f-back" aria-label="Фото оборотной стороны"><span>Оборот<small>Там номер карты</small></span></label>
+</div>
+<label class="extra" data-k="extra"><img alt="" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6M10.5 8v5M8 10.5h5"/></svg><b>Мелкий тираж? Сними его крупно</b><input type="file" accept="image/*" id="f-extra" aria-label="Дополнительное фото: тираж крупно"></label>
+<button id="go" disabled>Определить карту</button>
 <p class="note" id="offline" role="status"></p>
 <p class="note" id="status" role="status">Добавь фото лицевой и оборотной стороны.</p>
-<p class="note">Внутри чек-листы 17 коллекций Topps и Panini и каталог ещё нескольких сотен названий.</p><p class="note">Работает без ИИ: фото не покидают устройство. Снимай крупно и ровно, чтобы карта занимала весь кадр, без бликов на номере и тираже.</p></div>
-<div class="slots">
-<label class="slot" data-k="front"><svg viewBox="0 0 250 350" aria-hidden="true"><rect width="250" height="350" fill="#ffe14d"/><path d="M0 0h250v60L0 210z" fill="#ff8f6b"/><path d="M0 210 250 60v70L0 280z" fill="#fff" opacity=".6"/><circle cx="130" cy="150" r="66" fill="#fff"/><path d="M130 84a66 66 0 0 1 0 132 90 90 0 0 0 0-132z" fill="#e8dcd8"/><path d="m130 124 25 18-10 29h-30l-10-29zM130 84l12 10-12 9-12-9zM193 131l-1 16-14-5 2-13zM67 131l1 16 14-5-2-13zM168 202l-14 5-2-14 12-3zM92 202l14 5 2-14-12-3z" fill="#1f1412"/><path d="M130 103v21M155 142l23-1M145 171l8 22M115 171l-8 22M105 142l-23-1" stroke="#1f1412" stroke-width="3"/><rect x="18" y="246" width="120" height="16" fill="#1f1412"/><rect x="18" y="269" width="76" height="9" fill="#c9331d"/></svg><input type="file" accept="image/*" id="f-front" aria-label="Фото лицевой стороны"><span>Лицевая сторона</span></label>
-<label class="slot" data-k="back"><svg viewBox="0 0 250 350" aria-hidden="true"><rect width="250" height="350" fill="#f4e6e1"/><rect width="250" height="74" fill="#c9331d"/><circle cx="46" cy="37" r="24" fill="#ffe14d"/><text x="46" y="44" text-anchor="middle" font-family="Arial" font-weight="700" font-size="17" fill="#1f1412">№</text><path d="M84 29h110M84 46h72" stroke="#fff" stroke-width="9"/><path d="M20 104h210M20 124h210M20 144h160M20 178h210M20 198h210M20 218h210" stroke="#cdb5ad" stroke-width="7"/><rect x="146" y="242" width="86" height="34" rx="4" fill="#1f1412"/><text x="189" y="265" text-anchor="middle" font-family="Arial" font-weight="700" font-size="17" fill="#ffe14d">00/99</text></svg><input type="file" accept="image/*" id="f-back" aria-label="Фото оборотной стороны"><span>Оборот с номером</span></label>
-<label class="extra" data-k="extra"><img alt="" hidden><b>Тираж крупным планом, если он мелкий или блестит</b><input type="file" accept="image/*" id="f-extra" aria-label="Дополнительное фото: тираж крупно"></label>
-</div></div></section>
+<label id="f-coll">Коллекция<select id="h-coll"></select></label>
+<p class="note">Снимай крупно и без бликов. Если сканируешь пачку из одной коллекции, выбери её: так точнее. Фото не покидают устройство.</p>
+</section>
 
 <style>
-#result{background:var(--tint)}#result .in{display:grid;gap:22px}.ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.ans div{border-top:3px solid var(--ink);padding-top:10px}.ans small{display:block;color:var(--soft);font-size:15px}.ans strong{display:block;font:800 30px/1.08 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;margin:4px 0;overflow-wrap:anywhere}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,48px)}.cols ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
-.warn{background:var(--lemon);color:#1f1412;padding:12px 16px;border-radius:8px;max-width:none}.edit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
-.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}.pick button{background:var(--bg);color:var(--ink);border:2px solid var(--line);text-align:left;padding:8px;font-size:15px;line-height:1.25}.pick button[aria-pressed=true]{border-color:var(--ink);background:var(--lemon);color:#1f1412}.pick .sw{height:58px}
-#tap{display:flex;gap:16px;margin-top:10px;align-items:flex-start}#tap img{max-width:min(46%,340px);border-radius:10px;cursor:crosshair;display:block}#raw{white-space:pre-wrap;font-size:14px;overflow-wrap:anywhere}summary{cursor:pointer;min-height:44px;align-content:center;font-weight:600}
-@media(max-width:640px){.ans,.cols{grid-template-columns:minmax(0,1fr)}.edit{grid-template-columns:1fr 1fr}}
+#result{display:grid;gap:20px}.top{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:end}#r-img{width:104px;aspect-ratio:5/7;object-fit:cover;border-radius:10px;background:var(--up)}#r-name{overflow-wrap:anywhere}#r-sub{color:var(--soft);margin-top:6px}
+.ans{display:grid;background:var(--up);border-radius:var(--r);padding:4px 16px}.ans div{padding:12px 0;display:grid;grid-template-columns:92px 1fr;column-gap:12px;font-size:14px;color:var(--soft)}.ans div+div{border-top:1px solid var(--line)}.ans small{font-size:14px}.ans strong{font-size:17px;line-height:1.25;color:var(--ink)}.ans i{grid-column:2;font-style:normal}
+.warn{background:var(--mark);color:#1b1a14;padding:12px 16px;border-radius:12px;font-size:15px;max-width:none}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}.pick button{display:grid;align-content:start;background:var(--up);color:var(--ink);border:2px solid transparent;text-align:left;padding:8px;font-size:14px;line-height:1.25;font-weight:600}.pick button[aria-pressed=true]{border-color:var(--sel)}.pick .sw{height:64px}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;padding-top:4px}.edit label:first-child,#e-setl,#e-subl,#recheck{grid-column:1/-1}
+#tap{display:flex;gap:12px;margin-top:10px;align-items:flex-start}#tap img{max-width:calc(50% - 6px);border-radius:10px;cursor:crosshair;display:block}#raw{white-space:pre-wrap;font-size:14px;overflow-wrap:anywhere;color:var(--soft)}
+details{border-top:1px solid var(--line)}details+details{margin-top:-20px}summary{cursor:pointer;min-height:54px;display:flex;align-items:center;justify-content:space-between;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}details[open] summary::after{transform:rotate(-135deg)}details[open]{padding-bottom:16px}
+#result ul{margin:0;padding-left:20px;display:grid;gap:6px}#r-altbox h3{margin-bottom:8px}
+.bar{position:sticky;bottom:66px;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0;background:var(--bg)}
 </style>
-<section class="band" id="result" hidden><div class="in">
-<div><h2 id="r-name" tabindex="-1"></h2><p id="r-sub"></p></div>
-<div class="ans" id="r-ans"></div><div id="r-warn"></div>
+<section id="result" hidden>
+<div class="top"><img id="r-img" alt=""><div><h2 id="r-name" tabindex="-1"></h2><p id="r-sub"></p></div></div>
 <div id="r-coll" hidden><h3>Какая это коллекция?</h3><p class="note">Посмотри название и год на обороте.</p><div class="acts" id="colls" style="margin-top:10px"></div></div>
-<div id="r-num" hidden><h3>Какой номер на обороте?</h3><div class="acts" id="numbers" style="margin-top:10px"></div></div><div id="r-pick" hidden><h3 id="pick-h"></h3><p class="note" id="pick-p"></p><div class="pick" id="pick"></div></div>
-<div class="cols"><div><h3>Почему так</h3><ul id="r-why"></ul></div><div id="r-altbox"><h3>Что проверить</h3><ul id="r-check"></ul></div></div>
-<div id="tapbox" hidden><h3>Что-то не прочиталось? Нажми на это место</h3><p class="note" id="tap-s" role="status">Нажми на фото прямо по номеру или тиражу, и сканер прочитает этот участок крупно.</p><div id="tap"></div></div>
-<div><h3>Поправь, если сканер ошибся</h3><div class="edit" style="margin-top:10px">
-<label>Игрок<input id="e-player" autocomplete="off"></label><label>Коллекция<select id="e-coll"></select></label><label id="e-setl">Название коллекции<input id="e-set" list="catalog" autocomplete="off"><datalist id="catalog"></datalist></label><label id="e-subl">Подсерия<select id="e-sub"></select></label><label>Номер карты<input id="e-code" autocomplete="off"></label><label>Тираж, например 45/99<input id="e-serial" autocomplete="off"></label><label>Параллель<select id="e-par"></select><input id="e-partext" aria-label="Параллель текстом" hidden></label><button id="recheck" class="q">Сверить заново</button></div></div>
-<details><summary>Весь прочитанный текст</summary><p id="raw"></p></details>
-<div class="acts"><button id="save">Сохранить карту</button></div>
-
-</div></section>
+<div id="r-num" hidden><h3>Какой номер на обороте?</h3><div class="acts" id="numbers" style="margin-top:10px"></div></div>
+<div class="ans" id="r-ans"></div><div id="r-warn"></div>
+<div id="r-pick" hidden><h3 id="pick-h"></h3><p class="note" id="pick-p"></p><div class="pick" id="pick"></div></div>
+<div id="r-altbox"><h3>Что проверить</h3><ul id="r-check"></ul></div>
+<div class="bar"><button id="save">Сохранить карту</button><button id="clear" class="q" hidden>Следующая</button></div>
+<details id="tapbox" hidden><summary>Не прочиталось? Покажи пальцем</summary><p class="note" id="tap-s" role="status"></p><div id="tap"></div></details>
+<details id="fix"><summary>Исправить вручную</summary><div class="edit">
+<label>Игрок<input id="e-player" autocomplete="off"></label><label style="grid-column:1/-1">Коллекция<select id="e-coll"></select></label><label id="e-setl">Название коллекции<input id="e-set" list="catalog" autocomplete="off"><datalist id="catalog"></datalist></label><label id="e-subl">Подсерия<select id="e-sub"></select></label><label>Номер карты<input id="e-code" autocomplete="off"></label><label>Тираж<input id="e-serial" placeholder="45/99" autocomplete="off"></label><label style="grid-column:1/-1">Параллель<select id="e-par"></select><input id="e-partext" aria-label="Параллель текстом" hidden></label><button id="recheck" class="q">Сверить заново</button></div></details>
+<details><summary>Как сканер это понял</summary><ul id="r-why"></ul><p class="note" style="margin:14px 0 6px">Прочитанный текст</p><p id="raw"></p></details>
+<button id="again" class="q">Изменить фото</button>
+</section></main>
 
 <style>
-#look .in{display:grid;gap:18px}.ask{display:grid;grid-template-columns:repeat(3,minmax(0,270px));gap:14px}
-#pars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;list-style:none;margin:0;padding:0}#pars li{font-size:15px;line-height:1.25;font-weight:600}#pars small{display:block;font-size:14px;color:var(--soft);font-weight:400}
-.sw{display:block;height:74px;border-radius:8px;margin-bottom:6px;border:1px solid #0003;background-color:var(--c)}
+.ask{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ask label:first-child{grid-column:1/-1}
+#pars{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px 10px;list-style:none;margin:0;padding:0}#pars li{font-size:14px;line-height:1.3;font-weight:600}#pars small{display:block;font-size:13px;color:var(--soft);font-weight:400}#l-hits:empty{display:none}
+.sw{display:block;height:84px;border-radius:10px;margin-bottom:6px;background-color:var(--c)}
 .sparkle{background-image:radial-gradient(#fff 1.3px,#0000 1.8px),radial-gradient(#fffb 1px,#0000 1.5px),radial-gradient(#0004 1px,#0000 1.6px);background-size:17px 19px,11px 13px,23px 15px}
 .mini{background-image:linear-gradient(45deg,#fff7 25%,#0000 25% 75%,#0002 75%),linear-gradient(-45deg,#fff5 25%,#0000 25% 75%,#0002 75%);background-size:12px 12px}
 .rainbow{background-image:linear-gradient(115deg,#fff0 10%,#fff9 25%,#ff9ecb66 38%,#9ef0ff77 52%,#fff9 66%,#fff0 85%)}
@@ -90,21 +91,23 @@ label{font-weight:600;font-size:15px;display:grid;gap:4px}[hidden]{display:none!
 .wave{background-image:repeating-radial-gradient(ellipse at 50% 160%,#0000 0 9px,#fff8 10px 12px,#0000 13px 18px)}
 .volt{background-image:repeating-linear-gradient(115deg,#0000 0 14px,#fffb 14px 16px,#0000 16px 25px),repeating-linear-gradient(65deg,#0000 0 22px,#fff8 22px 24px)}
 .net{background-image:repeating-linear-gradient(60deg,#fffb 0 1.5px,#0000 1.5px 12px),repeating-linear-gradient(-60deg,#fffb 0 1.5px,#0000 1.5px 12px)}
-@media(max-width:520px){.ask{grid-template-columns:1fr 1fr}.ask label:first-child{grid-column:1/-1}#pars{grid-template-columns:1fr 1fr}}
+@media(min-width:760px){.ask{grid-template-columns:2fr 1fr 1fr}.ask label:first-child{grid-column:auto}}
 </style>
-<section class="band" id="look"><div class="in"><div><h2>Найти параллель без фото</h2><p>Выбери коллекцию, затем номер или подсерию и тираж.</p></div>
+<main class="view wide" id="look"><h2>Поиск параллели</h2>
 <div class="ask"><label>Коллекция<select id="l-coll"></select></label><label id="l-codel">Номер или игрок<input id="l-code" value="BM-7" autocomplete="off"></label><label id="l-subl" hidden>Подсерия<select id="l-sub"></select></label><label>Тираж<select id="l-run"></select></label></div>
 <p id="l-out" role="status"></p><div class="acts" id="l-hits"></div><ul id="pars"></ul>
-<p class="note" style="color:var(--soft)">Узоры нарисованы условно, по названиям фольги. Коды и тиражи взяты из чек-листов: Flagship — официальный чек-лист Topps, хобби-версии по LukeSolve и Checklist Insider; остальные — Checklist Insider, The Set Guy, Cardsmiths Breaks, Beckett, Football Cartophilic Info Exchange; названия коллекций — каталог LastSticker. Издатель может их менять.</p></div></section>
+<p class="note">Узоры нарисованы условно, по названиям фольги. Коды и тиражи взяты из чек-листов: Flagship — официальный чек-лист Topps, хобби-версии по LukeSolve и Checklist Insider; остальные — Checklist Insider, The Set Guy, Cardsmiths Breaks, Beckett, Football Cartophilic Info Exchange; названия коллекций — каталог LastSticker. Издатель может их менять.</p></main>
 
 <style>
-#mine{background:var(--tint)}#mine .in{display:grid;gap:18px}#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 28px}
-.row{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0;font-size:15px;line-height:1.3}.row img,.row i{width:50px;height:70px;object-fit:cover;border-radius:5px;background:var(--red);display:block}.row b{display:block;font-size:17px}.row button{padding:6px 10px;font-size:15px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.row{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--up);border-radius:var(--r);padding:10px 12px 10px 10px;font-size:14px;line-height:1.35}.row img,.row i{width:60px;height:84px;object-fit:cover;border-radius:8px;background:var(--line);display:block}.row b{display:block;font-size:17px}.row button{padding:6px 8px;font-size:14px;background:none;color:var(--soft)}
 @media(max-width:340px){#list{grid-template-columns:minmax(0,1fr)}}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px 8px}
+nav button{flex:1;max-width:180px;background:none;color:var(--soft);display:grid;justify-items:center;gap:2px;font-size:13px;font-weight:600;padding:4px;min-height:52px}nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page] svg{stroke:var(--sel)}
 </style>
-<section class="band" id="mine"><div class="in"><div><h2>Мои карты</h2><p id="m-state">Загружаю сохранённые карты…</p></div>
-<div class="acts"><button id="copy" class="q" hidden>Скопировать для таблицы</button><button id="backup" class="q" hidden>Сохранить копию</button><button id="restore" class="q">Загрузить копию</button><input type="file" id="f-restore" accept=".json,application/json" hidden><button id="undo" hidden>Вернуть удалённую</button></div><p class="note" id="b-state" role="status">Карты хранятся только на этом устройстве. Время от времени сохраняй копию, например в «Файлы» или iCloud.</p><div id="list"></div></div></section>
-
+<main class="view wide" id="mine"><h2>Мои карты</h2><p id="m-state" class="note">Загружаю сохранённые карты…</p>
+<div class="acts"><button id="copy" class="q" hidden>Скопировать для таблицы</button><button id="backup" class="q" hidden>Сохранить копию</button><button id="restore" class="q">Загрузить копию</button><input type="file" id="f-restore" accept=".json,application/json" hidden><button id="undo" hidden>Вернуть удалённую</button></div><p class="note" id="b-state" role="status">Карты хранятся только на этом устройстве. Время от времени сохраняй копию, например в «Файлы» или iCloud.</p><div id="list"></div></main>
+<nav aria-label="Разделы"><button data-go="scan" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>Сканер</button><button data-go="look"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>Поиск</button><button data-go="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="16" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h9"/></svg>Мои карты</button></nav>
 <script src="sets.js"></script>
 <script>
 {
@@ -279,7 +282,10 @@ async function put(k,file){
   catch{say('Не получилось открыть это фото. Сохрани его как JPEG или PNG и добавь снова.')}}
 for(const box of document.querySelectorAll('[data-k]')){const k=box.dataset.k,i=box.querySelector('input');i.onchange=()=>{put(k,i.files[0]);i.value=''};
   box.ondragover=e=>{e.preventDefault();box.classList.add('over')};box.ondragleave=()=>box.classList.remove('over');box.ondrop=e=>{e.preventDefault();box.classList.remove('over');put(k,e.dataTransfer.files[0])}}
-$('clear').onclick=()=>{for(const k in pics){URL.revokeObjectURL(pics[k].u);delete pics[k];const im=document.querySelector(`[data-k=${k}] img`);if(k=='extra'){im.hidden=true;im.removeAttribute('src')}else im.remove()}cur=null;$('result').hidden=true;ready();$('scan').scrollIntoView()};
+$('clear').onclick=()=>{for(const k in pics){URL.revokeObjectURL(pics[k].u);delete pics[k];const im=document.querySelector(`[data-k=${k}] img`);if(k=='extra'){im.hidden=true;im.removeAttribute('src')}else im.remove()}cur=null;$('result').hidden=true;ready();scrollTo(0,0)};
+$('again').onclick=()=>{$('result').hidden=true;ready();scrollTo(0,0)};
+const go2=v=>{document.body.dataset.v=v;for(const b of document.querySelectorAll('nav button'))b.toggleAttribute('aria-current',b.dataset.go===v),b.dataset.go===v&&b.setAttribute('aria-current','page');scrollTo(0,0)};
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go2(b.dataset.go)};
 // ---------- чтение текста на устройстве (Tesseract) ----------
 const abs=f=>new URL(f,document.baseURI).href;
 function engine(){return eng??=(async()=>{
@@ -434,18 +440,18 @@ function show(go){
   const r=cur;$('result').hidden=false;
   $('r-name').textContent=r.player||'Игрок не распознан';$('r-sub').textContent=[r.club,r.code&&'№ '+r.code,r.serial&&'тираж '+r.serial,r.rookie&&'карта новичка (RC)'].filter(Boolean).join(', ');
   const type=r.entry?[r.entry.n,r.entry.t]:[r.subset||r.type||'Не определён',r.subset?r.type:''];
-  const cell=(l,v,s,k)=>`<div><small>${l}</small><strong>${esc(v)}</strong>${s?esc(s)+'<br>':''}<small>${k==='parallel'&&!r.parallel?'Выбери ниже':SURE[r.sure[k]]||SURE.low}</small></div>`;
+  const cell=(l,v,s,k)=>`<div><small>${l}</small><strong>${esc(v)}</strong><i>${s?esc(s)+' · ':''}${k==='parallel'&&!r.parallel?'выбери ниже':(SURE[r.sure[k]]||SURE.low).toLowerCase()}</i></div>`;
   $('r-ans').innerHTML=cell('Коллекция',SHORT[col(r)]||r.set||'Не определена',SEASON[col(r)]||r.season,'set')+cell('Тип карты',type[0],type[1],'type')+cell('Параллель',r.parallel||'Не определена',runOf(r.serial)?'Тираж '+(runOf(r.serial)==1?'1/1':runOf(r.serial)+' шт.'):'','parallel');
-  const n=cards.filter(c=>key(c)===key(r)).length,w=[...r.warn];if(n)w.push(`Такая карта у тебя уже сохранена: ${n} шт.`);
+  const n=cards.filter(c=>key(c)===key(r)).length,w=r.warn.filter(x=>!x.endsWith('Выбери узор ниже.'));if(n)w.push(`Такая карта у тебя уже сохранена: ${n} шт.`);
   $('r-warn').innerHTML=w.length?`<p class="warn">${w.map(esc).join('<br>')}</p>`:'';
   $('r-why').innerHTML=(r.evidence.length?r.evidence:['Номер, имя и тираж не прочитались. Нажми на них на фото или впиши вручную.']).map(s=>`<li>${esc(s)}</li>`).join('');
   const ch=[...r.check,...(r.alternatives.length?['Возможные варианты: '+r.alternatives.join(', ')]:[])];$('r-altbox').hidden=!ch.length;$('r-check').innerHTML=ch.map(s=>`<li>${esc(s)}</li>`).join('');
   $('e-player').value=r.player;$('e-set').value=r.set||'';$('e-coll').value=col(r);$('e-code').value=r.code;$('e-serial').value=r.serial;esub='';opts();$('save').disabled=false;$('save').textContent='Сохранить карту';picker();
-  if(go){$('result').scrollIntoView();$('r-name').focus({preventScroll:true})}}
+  $('r-img').src=pics.front?.u||pics.back?.u||r.thumb||'';if(go){scrollTo(0,0);$('r-name').focus({preventScroll:true})}}
 function picker(){
   const r=cur,e=ent(r),run=runOf(r.serial),ch=r.choices||[],cl=r.colls||[];$('r-coll').hidden=!cl.length;$('colls').innerHTML=cl.map((c,i)=>`<button class="q" data-i="${i}">${esc(c.t)}</button>`).join('');$('r-num').hidden=!ch.length;$('numbers').innerHTML=ch.map(c=>`<button class="q" data-c="${esc(c.code)}">${esc(c.code)} ${esc(c.n)}</button>`).join('');
   const a=e?e.par.filter(p=>run?p.r===run||p.v:!p.r):[];if(e&&!run&&a.length)a.unshift({n:NONE,w:'обычная карта'});
-  $('r-pick').hidden=a.length<2;$('pick-h').textContent=run?'Какой узор у фольги?':'Какая это версия?';$('pick-p').textContent=run?'Наклони карту к свету и выбери похожий. Узоры нарисованы условно, по названиям.':'Тираж не прочитан. Если он есть на карте, нажми на него на фото ниже. Если тиража нет, выбери версию.';
+  $('r-pick').hidden=a.length<2;$('pick-h').textContent=run?'Какой узор у фольги?':'Какая это версия?';$('pick-p').textContent=run?'Наклони карту к свету и выбери похожий. Узоры нарисованы условно, по названиям.':'Тираж не прочитан. Если он есть на карте, открой «Покажи пальцем» ниже. Если тиража нет, выбери версию.';
   $('pick').innerHTML=a.map(p=>`<button data-n="${esc(p.n)}" aria-pressed="${p.n===r.parallel}">${sw(p.n)}${esc(pl(p))}</button>`).join('');
   $('raw').textContent=r.text||'';$('tapbox').hidden=!(pics.front||pics.back);$('tap-s').textContent='Нажми на фото прямо по номеру или тиражу, и сканер прочитает этот участок крупно.';
   $('tap').innerHTML=['back','front','extra'].filter(k=>pics[k]).map(k=>`<img data-t="${k}" alt="${k==='back'?'Оборот карты':'Лицевая сторона карты'}" src="${pics[k].u}">`).join('')}

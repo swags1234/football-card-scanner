@@ -1,3 +1,3 @@
 Tesseract.js, tesseract.js-core and eng.traineddata: Apache License 2.0, https://github.com/naptha/tesseract.js
 worker.min.js is modified: language code fix in initialize().
-Sofia Sans, Sofia Sans Extra Condensed: SIL Open Font License 1.1, https://github.com/lettersoup/Sofia-Sans
+Onest: SIL Open Font License 1.1, https://github.com/simpals/onest
