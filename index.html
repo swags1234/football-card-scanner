@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сканер футбольных карт</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'self'">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#c9331d">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Сканер карт">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(sofia-sans-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(sofia-sans-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(sofia-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:"Sofia Sans";font-weight:700;font-display:swap;src:url(sofia-sans-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:"Sofia Sans";font-weight:700;font-display:swap;src:url(sofia-sans-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans";font-weight:700;font-display:swap;src:url(sofia-sans-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(sofia-sans-extra-condensed-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(sofia-sans-extra-condensed-cyrillic-800-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(sofia-sans-extra-condensed-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1211);--ink:light-dark(#1f1412,#f8ece8);--soft:light-dark(#6b5650,#c5aba4);--line:light-dark(#e5d6d1,#46302c);--red:light-dark(#c9331d,#7f2114);--lemon:#ffe14d;--tint:light-dark(#fdeee9,#2a1a18);--link:light-dark(#b02a16,#ff9c86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(38px,6vw,52px)}h2{font-size:36px}h3{font-size:24px}p{margin:0;max-width:66ch}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1120px;margin:auto}
+button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+button{cursor:pointer;border:0;padding:8px 18px;font-weight:700;background:var(--lemon);color:#1f1412}
+button.q{background:none;color:inherit;border:1.5px solid currentColor}button:disabled{opacity:.5;cursor:default}
+input,select{width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+:focus-visible{outline:3px solid var(--lemon);outline-offset:2px;box-shadow:0 0 0 2px #1f1412}
+label{font-weight:600;font-size:15px;display:grid;gap:4px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#scan{background:var(--red);color:#fff}#scan .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(20px,4vw,56px);align-items:center}
+.say{display:grid;gap:18px;justify-items:start}.slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.slot{position:relative;display:block;aspect-ratio:5/7;border-radius:14px;overflow:hidden;cursor:pointer;background:#fff;color:#1f1412;box-shadow:0 10px 0 #0003}
+.slot.over{outline:4px solid var(--lemon)}.slot:focus-within{outline:4px solid var(--lemon)}
+.slot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.slot svg,.slot img{position:absolute;inset:0;width:100%;height:100%}.slot img{object-fit:contain;background:#1f1412}
+.slot span{position:absolute;inset:auto 0 0;padding:10px 12px;background:#1f1412;color:#fff;font-size:15px;line-height:1.25;font-weight:700;pointer-events:none}
+.extra{grid-column:1/-1;position:relative;display:flex;gap:12px;align-items:center;border:1.5px dashed #fff;border-radius:10px;padding:10px 14px;min-height:56px;font-weight:600;font-size:15px}
+.extra input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.extra:focus-within{outline:4px solid var(--lemon)}.extra img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}#go{font-size:19px;min-height:54px;padding-inline:26px}.note{font-size:15px}
+@media(max-width:640px){#scan .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="scan"><div class="in">
+<div class="say"><h1>Какая у тебя карта?</h1>
+<p>Сфотографируй обе стороны. Сканер прочитает номер, игрока и тираж, найдёт карту в чек-листе и предложит выбрать узор фольги.</p>
+<div class="acts"><button id="go" disabled>Определить карту</button><button id="clear" class="q" hidden>Новая карта</button></div>
+<p class="note" id="offline" role="status"></p>
+<p class="note" id="status" role="status">Добавь фото лицевой и оборотной стороны.</p>
+<p class="note">Чек-листы внутри: Topps Premier League Flagship 26/27 и Panini Prizm World Cup 2026.</p><p class="note">Работает без ИИ: фото не покидают устройство. Снимай крупно и ровно, чтобы карта занимала весь кадр, без бликов на номере и тираже.</p></div>
+<div class="slots">
+<label class="slot" data-k="front"><svg viewBox="0 0 250 350" aria-hidden="true"><rect width="250" height="350" fill="#ffe14d"/><path d="M0 0h250v60L0 210z" fill="#ff8f6b"/><path d="M0 210 250 60v70L0 280z" fill="#fff" opacity=".6"/><circle cx="130" cy="150" r="66" fill="#fff"/><path d="M130 84a66 66 0 0 1 0 132 90 90 0 0 0 0-132z" fill="#e8dcd8"/><path d="m130 124 25 18-10 29h-30l-10-29zM130 84l12 10-12 9-12-9zM193 131l-1 16-14-5 2-13zM67 131l1 16 14-5-2-13zM168 202l-14 5-2-14 12-3zM92 202l14 5 2-14-12-3z" fill="#1f1412"/><path d="M130 103v21M155 142l23-1M145 171l8 22M115 171l-8 22M105 142l-23-1" stroke="#1f1412" stroke-width="3"/><rect x="18" y="246" width="120" height="16" fill="#1f1412"/><rect x="18" y="269" width="76" height="9" fill="#c9331d"/></svg><input type="file" accept="image/*" id="f-front" aria-label="Фото лицевой стороны"><span>Лицевая сторона</span></label>
+<label class="slot" data-k="back"><svg viewBox="0 0 250 350" aria-hidden="true"><rect width="250" height="350" fill="#f4e6e1"/><rect width="250" height="74" fill="#c9331d"/><circle cx="46" cy="37" r="24" fill="#ffe14d"/><text x="46" y="44" text-anchor="middle" font-family="Arial" font-weight="700" font-size="17" fill="#1f1412">№</text><path d="M84 29h110M84 46h72" stroke="#fff" stroke-width="9"/><path d="M20 104h210M20 124h210M20 144h160M20 178h210M20 198h210M20 218h210" stroke="#cdb5ad" stroke-width="7"/><rect x="146" y="242" width="86" height="34" rx="4" fill="#1f1412"/><text x="189" y="265" text-anchor="middle" font-family="Arial" font-weight="700" font-size="17" fill="#ffe14d">00/99</text></svg><input type="file" accept="image/*" id="f-back" aria-label="Фото оборотной стороны"><span>Оборот с номером</span></label>
+<label class="extra" data-k="extra"><img alt="" hidden><b>Тираж крупным планом, если он мелкий или блестит</b><input type="file" accept="image/*" id="f-extra" aria-label="Дополнительное фото: тираж крупно"></label>
+</div></div></section>
+
+<style>
+#result{background:var(--tint)}#result .in{display:grid;gap:22px}.ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.ans div{border-top:3px solid var(--ink);padding-top:10px}.ans small{display:block;color:var(--soft);font-size:15px}.ans strong{display:block;font:800 30px/1.08 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;margin:4px 0;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,48px)}.cols ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+.warn{background:var(--lemon);color:#1f1412;padding:12px 16px;border-radius:8px;max-width:none}.edit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}.pick button{background:var(--bg);color:var(--ink);border:2px solid var(--line);text-align:left;padding:8px;font-size:15px;line-height:1.25}.pick button[aria-pressed=true]{border-color:var(--ink);background:var(--lemon);color:#1f1412}.pick .sw{height:58px}
+#tap{display:flex;gap:16px;margin-top:10px;align-items:flex-start}#tap img{max-width:min(46%,340px);border-radius:10px;cursor:crosshair;display:block}#raw{white-space:pre-wrap;font-size:14px;overflow-wrap:anywhere}summary{cursor:pointer;min-height:44px;align-content:center;font-weight:600}
+@media(max-width:640px){.ans,.cols{grid-template-columns:minmax(0,1fr)}.edit{grid-template-columns:1fr 1fr}}
+</style>
+<section class="band" id="result" hidden><div class="in">
+<div><h2 id="r-name" tabindex="-1"></h2><p id="r-sub"></p></div>
+<div class="ans" id="r-ans"></div><div id="r-warn"></div>
+<div id="r-num" hidden><h3>Какой номер на обороте?</h3><div class="acts" id="numbers" style="margin-top:10px"></div></div><div id="r-pick" hidden><h3 id="pick-h"></h3><p class="note" id="pick-p"></p><div class="pick" id="pick"></div></div>
+<div class="cols"><div><h3>Почему так</h3><ul id="r-why"></ul></div><div id="r-altbox"><h3>Что проверить</h3><ul id="r-check"></ul></div></div>
+<div id="tapbox" hidden><h3>Что-то не прочиталось? Нажми на это место</h3><p class="note" id="tap-s" role="status">Нажми на фото прямо по номеру или тиражу, и сканер прочитает этот участок крупно.</p><div id="tap"></div></div>
+<div><h3>Поправь, если сканер ошибся</h3><div class="edit" style="margin-top:10px">
+<label>Игрок<input id="e-player" autocomplete="off"></label><label>Коллекция<select id="e-coll"><option value="pl26">Premier League Flagship 26/27</option><option value="wc26">Prizm World Cup 2026</option><option value="">Другая</option></select></label><label id="e-setl">Название коллекции<input id="e-set" autocomplete="off"></label><label id="e-subl">Подсерия<select id="e-sub"></select></label><label>Номер карты<input id="e-code" autocomplete="off"></label><label>Тираж, например 45/99<input id="e-serial" autocomplete="off"></label><label>Параллель<select id="e-par"></select><input id="e-partext" aria-label="Параллель текстом" hidden></label><button id="recheck" class="q">Сверить заново</button></div></div>
+<details><summary>Весь прочитанный текст</summary><p id="raw"></p></details>
+<div class="acts"><button id="save">Сохранить карту</button></div>
+
+</div></section>
+
+<style>
+#look .in{display:grid;gap:18px}.ask{display:grid;grid-template-columns:repeat(3,minmax(0,270px));gap:14px}
+#pars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;list-style:none;margin:0;padding:0}#pars li{font-size:15px;line-height:1.25;font-weight:600}#pars small{display:block;font-size:14px;color:var(--soft);font-weight:400}
+.sw{display:block;height:74px;border-radius:8px;margin-bottom:6px;border:1px solid #0003;background-color:var(--c)}
+.sparkle{background-image:radial-gradient(#fff 1.3px,#0000 1.8px),radial-gradient(#fffb 1px,#0000 1.5px),radial-gradient(#0004 1px,#0000 1.6px);background-size:17px 19px,11px 13px,23px 15px}
+.mini{background-image:linear-gradient(45deg,#fff7 25%,#0000 25% 75%,#0002 75%),linear-gradient(-45deg,#fff5 25%,#0000 25% 75%,#0002 75%);background-size:12px 12px}
+.rainbow{background-image:linear-gradient(115deg,#fff0 10%,#fff9 25%,#ff9ecb66 38%,#9ef0ff77 52%,#fff9 66%,#fff0 85%)}
+.disco{background-image:radial-gradient(#fff9 3px,#0000 3.6px),radial-gradient(#fff5 3px,#0000 3.6px);background-size:14px 14px;background-position:0 0,7px 7px}
+.wave{background-image:repeating-radial-gradient(ellipse at 50% 160%,#0000 0 9px,#fff8 10px 12px,#0000 13px 18px)}
+.volt{background-image:repeating-linear-gradient(115deg,#0000 0 14px,#fffb 14px 16px,#0000 16px 25px),repeating-linear-gradient(65deg,#0000 0 22px,#fff8 22px 24px)}
+.net{background-image:repeating-linear-gradient(60deg,#fffb 0 1.5px,#0000 1.5px 12px),repeating-linear-gradient(-60deg,#fffb 0 1.5px,#0000 1.5px 12px)}
+@media(max-width:520px){.ask{grid-template-columns:1fr 1fr}.ask label:first-child{grid-column:1/-1}#pars{grid-template-columns:1fr 1fr}}
+</style>
+<section class="band" id="look"><div class="in"><div><h2>Найти параллель без фото</h2><p>Выбери коллекцию, затем номер или подсерию и тираж.</p></div>
+<div class="ask"><label>Коллекция<select id="l-coll"><option value="pl26">Premier League Flagship 26/27</option><option value="wc26">Prizm World Cup 2026</option></select></label><label id="l-codel">Номер или игрок<input id="l-code" value="BM-7" autocomplete="off"></label><label id="l-subl" hidden>Подсерия<select id="l-sub"></select></label><label>Тираж<select id="l-run"></select></label></div>
+<p id="l-out" role="status"></p><div class="acts" id="l-hits"></div><ul id="pars"></ul>
+<p class="note" style="color:var(--soft)">Узоры нарисованы условно, по названиям фольги. Коды и тиражи взяты из чек-листов: Flagship — официальный чек-лист Topps, хобби-версии по LukeSolve и Checklist Insider; Prizm — The Set Guy, Cardsmiths Breaks, Soccer Cards HQ. Издатель может их менять.</p></div></section>
+
+<style>
+#mine{background:var(--tint)}#mine .in{display:grid;gap:18px}#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 28px}
+.row{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0;font-size:15px;line-height:1.3}.row img,.row i{width:50px;height:70px;object-fit:cover;border-radius:5px;background:var(--red);display:block}.row b{display:block;font-size:17px}.row button{padding:6px 10px;font-size:15px}
+@media(max-width:340px){#list{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="mine"><div class="in"><div><h2>Мои карты</h2><p id="m-state">Загружаю сохранённые карты…</p></div>
+<div class="acts"><button id="copy" class="q" hidden>Скопировать для таблицы</button><button id="backup" class="q" hidden>Сохранить копию</button><button id="restore" class="q">Загрузить копию</button><input type="file" id="f-restore" accept=".json,application/json" hidden><button id="undo" hidden>Вернуть удалённую</button></div><p class="note" id="b-state" role="status">Карты хранятся только на этом устройстве. Время от времени сохраняй копию, например в «Файлы» или iCloud.</p><div id="list"></div></div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// ---------- чек-лист ----------
+const C=[['Aqua',499],['Pink',399],['Yellow',299],['Purple',199],['Blue',150],['Green',99],['Black & White',75],['Gold',50],['Orange',25],['Black',10],['Red',5]];
+const F=(t,w)=>from=>C.slice(from).map(([n,r])=>({n:n+' '+t,r,w}));
+const S=F('Sparkle Foil','Eco, Mega, банки, Value Box'),M=F('Mini-Diamond Foil','Display Box, Starter Pack'),X=k=>S(k).map(p=>({...p,w:''})),H=F('Rainbow Foil','хобби');
+const P=(n,r=null,w='')=>({n,r,w}),FF=P('FoilFractor',1),NET=P('Netbuster',38,'хобби');
+const REF=[P('Gold Refractor',50),P('Orange Refractor',25),P('Black Refractor',10),P('Red Refractor',5),P('SuperFractor',1)];
+const full=[...S(0),...M(4),...H(4),FF],mid=[...S(0),...M(5),...H(6),FF],A5=[...X(7),FF];
+// код, название, количество (0 = автографы и реликвии с буквами), тип, параллели
+const SETS=[
+['BM','Beast Mode',25,'Вставка',full],['NB','Nitro Boost',25,'Вставка',full],['FF','Flying the Flag',25,'Вставка',full],['SPL','Stars of the Premier League',25,'Вставка',full],
+['RT','Retro Threads',25,'Вставка',mid],['8B','8-Bit Ballers',20,'Вставка',mid],['RTN','Remember the Name',5,'Вставка',mid],
+['CC','Chrome Classics',25,'Вставка',REF],['GL','Gold Lion',20,'Вставка',[]],['SGL','True Gold Lion',20,'Вставка, обмен на золотую карту',[]],
+['PT','Perfect 10',10,'Вставка, Eco Pack',[...X(5),FF]],['VI','Vibes',10,'Вставка, Mega Multi-Pack',[...X(5),FF]],['MA','Mayhem',20,'Вставка, Value Box',[...X(2),FF]],['OF','On Fire',15,'Вставка, Mega и Super Tin',[...X(4),FF]],
+['GB','Golden Boot',9,'Вставка, Golden Boot Tin',[]],['BE','Black Edge',50,'Вставка, хобби',[P('Green',99),P('Gold',50),P('Orange',25),P('Red',5),P('Blackout',1)]],
+['AK','All Kings',10,'Редкая вставка (short print)',[P('Gold',1)]],['UBM','ULTRA Beast Mode',10,'Редкая вставка (short print)',[FF]],['DR','Diamond Rookies',5,'Редкая вставка (short print)',[]],
+['HP','Home Pitch',20,'Case hit, все продукты',[FF]],['PS','Perfect Storm',20,'Case hit, все продукты',[FF]],['TR','The Rise',10,'Case hit, все продукты',[FF]],['BB','Billboard Material',25,'Case hit, кроме хобби',[FF]],['CD','Carpe Diem',10,'Case hit, кроме хобби',[FF]],['QU','Quasar',15,'Case hit, кроме хобби',[FF]],
+['BA','Base Autographs',0,'Автограф',[...S(4),...M(4),...H(3),NET,FF]],['FSA','Future Stars Autographs',0,'Автограф',[...S(4),...M(4),...H(4),FF]],['SPLA','Stars of the Premier League Autographs',0,'Автограф',[...S(5),...M(5),FF]],
+['BE','Black Edge Autographs',0,'Автограф',[P('Gold',50),P('Orange',25),P('Black',10),P('Red',5),P('Blackout',1)]],['CC','Chrome Classics Autographs',0,'Автограф',REF],['DA','Dual Autographs',0,'Двойной автограф',[...H(8),FF]],
+['CA','25 Years Champions Anniversary Autographs',0,'Автограф',[P('Основная версия /25',25),FF]],['GB','Golden Boot Autographs',0,'Автограф на карте',[{n:'Основная версия',r:null,v:1,w:'тираж равен числу голов в сезоне'},FF]],['GK','Golden Boot Autographs',0,'Автограф на карте',[{n:'Основная версия',r:null,v:1,w:'тираж равен числу голов в сезоне'},FF]],
+['EX','Marks of Excellence',0,'Автограф',[P('Gold Rainbow Foil',50),P('Orange Rainbow Foil',25),P('Purple Rainbow Foil',10),P('Red Rainbow Foil',5),P('Black',1)]],
+['PT','Perfect 10 Autographs',0,'Автограф',A5],['VI','Vibes Autographs',0,'Автограф',A5],['MA','Mayhem Autographs',0,'Автограф',A5],['OF','On Fire Autographs',0,'Автограф',A5],
+['AR','Autograph Relics',0,'Автограф с реликвией',[...H(7),FF]],['PC','Premier Class Autograph Relics',0,'Автограф с реликвией',[...H(9),FF]],['BR','Base Relics',0,'Реликвия',[...H(2),FF]]
+].map(([p,n,c,t,par])=>({p,n,c,t,par}));
+const BASE=[P('Premier League Parallel',null,'1 на 4 пака, кроме хобби'),P('Gold Rainbow Laser'),P('Blue Voltage',null,'Super Tin'),P('Green Voltage',null,'Value Box'),P('Pink Voltage',null,'Mega Tin'),P('Purple Voltage',null,'Mega Multi-Pack'),P('Yellow Voltage',null,'Eco Pack'),...S(0),P('Bronze Sparkle',250,'Eco, Mega, банки, Value Box'),...M(1),...H(4),NET,FF];
+const NONE='Без параллели';
+// ---------- игроки, официальный чек-лист Topps ----------
+const PB=`Max Dowman|Jamaldeen Jimoh-Aloba|Veljko Milosavljević|Junior Kroupi|Yasin Ayari|Stefanos Tzimas|Reggie Walsh|Estêvão Willian|Dastan Satpayev|Romain Esse|Joél Drakes-Thomas|Josh King|Harry Gray|Giovanni Leoni|Rio Ngumoha|Divine Mukasa|Jack Fletcher|Shea Lacey|Igor Jesus|Chris Rigg
+William Saliba|Gabriel Magalhães|Jaden Dixon|Jurriën Timber|Myles Lewis-Skelly|Martín Zubimendi|Ife Ibrahim|Declan Rice|Martin Ødegaard|Eberechi Eze|Gabriel Martinelli|Bukayo Saka|Viktor Gyökeres|Brando Bailey-Joseph
+Pau Torres|Ezri Konsa|Matty Cash|Lamare Bogarde|Ian Maatsen|Boubacar Kamara|Amadou Onana|Youri Tielemans|John McGinn|Morgan Rogers|Alysson|Brian Madjo|Tammy Abraham|Ollie Watkins
+Bafodé Diakité|Julio Soler|Adrien Truffert|Tyler Adams|Marcus Tavernier|Alex Scott|David Brooks|Alex Tóth|Lewis Cook|Amine Adli|Ben Gannon-Doak|Justin Kluivert|Rayan|Evanilson
+Nathan Collins|Sepp van den Berg|Michael Kayode|Yunus Konak|Antoni Milambo|Mathias Jensen|Jordan Henderson|Mikkel Damsgaard|Yehor Yarmolyuk|Kaye Furo|Kevin Schade|Keane Lewis-Potter|Igor Thiago|Dango Ouattara
+Jan Paul van Hecke|Ferdi Kadıoğlu|Lewis Dunk|Diego Coppola|Jack Hinshelwood|Carlos Baleba|Diego Gómez|Mats Wieffer|Pascal Groß|Kaoru Mitoma|Charalampos Kostoulas|Danny Welbeck|Georginio Rutter|Yankuba Minteh
+Jorrel Hato|Reece James|Marc Cucurella|Malo Gusto|Moisés Caicedo|Enzo Fernández|Landon Emenalo|Andrey Santos|Jesse Derry|Pedro Neto|Alejandro Garnacho|Ryan Kavuma-McQueen|João Pedro|Cole Palmer
+Tyrick Mitchell|Maxence Lacroix|Chadi Riad|Dean Benamar|Chris Richards|Daniel Muñoz|Justin Devenny|Adam Wharton|Yéremy Pino|Brennan Johnson|Ismaïla Sarr|Eddie Nketiah|Jørgen Strand Larsen|Jean-Philippe Mateta
+James Tarkowski|Jarrad Branthwaite|Adam Aznou|Jake O'Brien|Vitalii Mykolenko|Charly Alcaraz|Tim Iroegbunam|Kiernan Dewsbury-Hall|James Garner|Tyler Dibling|Dwight McNeil|Iliman Ndiaye|Beto|Thierno Barry
+Calvin Bassey|Joachim Andersen|Antonee Robinson|Kenny Tete|Timothy Castagne|Saša Lukić|Sander Berge|Alex Iwobi|Seth Ridgeon|Emile Smith Rowe|Oscar Bobb|Aaron Loupalo-Bi|Kevin|Rodrigo Muniz
+Joe Rodon|Pascal Struijk|Jayden Bogle|Ethan Ampadu|Gabriel Gudmundsson|Sean Longstaff|Ao Tanaka|Brenden Aaronson|Anton Stach|Lukas Nmecha|Wilfried Gnonto|Daniel James|Noah Okafor|Dominic Calvert-Lewin
+Jérémy Jacquet|Virgil van Dijk|Milos Kerkez|Jeremie Frimpong|Conor Bradley|Ryan Gravenberch|Alexis Mac Allister|Dominik Szoboszlai|Curtis Jones|Florian Wirtz|Keyrol Figueroa|Cody Gakpo|Hugo Ekitike|Alexander Isak
+Marc Guéhi|Rúben Dias|Joško Gvardiol|Nico O'Reilly|Floyd Samba|Tijjani Reijnders|Rodri|Jérémy Doku|Phil Foden|Rayan Cherki|Antoine Semenyo|Ryan McAidoo|Omar Marmoush|Erling Haaland
+Tyler Fredricson|Leny Yoro|Lisandro Martínez|Ayden Heaven|Patrick Dorgu|Godwill Kukonki|Kobbie Mainoo|Bruno Fernandes|Tyler Fletcher|JJ Gabriel|Matheus Cunha|Amad|Bryan Mbeumo|Benjamin Šeško
+Sven Botman|Malick Thiaw|Tino Livramento|Lewis Hall|Dan Burn|Jacob Ramsey|Sandro Tonali|Joelinton|Bruno Guimarães|Sean Neave|Harvey Barnes|Yoane Wissa|Nick Woltemade|Anthony Elanga
+Nikola Milenković|Nicolò Savona|Murillo|Luca Netz|Neco Williams|Ola Aina|James McAtee|Elliot Anderson|Morgan Gibbs-White|Ryan Yates|Omari Hutchinson|Callum Hudson-Odoi|Dan Ndoye|Chris Wood
+Trai Hume|Reinildo Mandava|Omar Alderete|Nordi Mukiele|Habib Diarra|Granit Xhaka|Noah Sadiki|Enzo Le Fée|Nilson Angulo|Timur Tutierov|Brian Brobbey|Chemsdine Talbi|Eliezer Mayenda|Wilson Isidor
+Pedro Porro|Micky van de Ven|Cristian Romero|Souza|Djed Spence|Archie Gray|Conor Gallagher|Dejan Kulusevski|Lucas Bergvall|Xavi Simons|Lucá Williams-Barnett|James Maddison|Mohammed Kudus|Dominic Solanke
+Milan van Ewijk|Jay Dasilva|Liam Kitching|Bobby Thomas|Joel Latibeaudiere|Matt Grimes|Victor Torp|Jack Rudoni|Josh Eccles|Ellis Simms|Brandon Thomas-Asante|Tatsuhiro Sakamoto|Ephron Mason-Clark|Haji Wright
+Dara O'Shea|Darnell Furlong|Leif Davis|Cédric Kipré|Jacob Greaves|Ben Johnson|Azor Matusiwa|Jack Taylor|Marcelino Núñez|Kasey McAteer|Sindre Walle Egeli|Jaden Philogene|George Hirst|Jack Clarke
+John Egan|Charlie Hughes|Lewie Coyle|Ryan Giles|Semi Ajayi|Cody Drameh|Darko Gyabi|Regan Slater|Matt Crooks|David Akintola|Liam Millar|Mohamed Belloumi|Kyle Joseph|Oli McBurnie`.split(/[|\n]/),PI=Object.fromEntries(`BM:Max Dowman|Bukayo Saka|Ollie Watkins|Brian Madjo|Junior Kroupi|Igor Thiago|Charalampos Kostoulas|Estêvão Willian|Dastan Satpayev|Jørgen Strand Larsen|Iliman Ndiaye|Josh King|Lukas Nmecha|Dominik Szoboszlai|Alexander Isak|Gianluigi Donnarumma|Erling Haaland|Matheus Cunha|Benjamin Šeško|Bruno Guimarães|Joelinton|Morgan Gibbs-White|Brian Brobbey|Conor Gallagher|Kasey McAteer
+NB:Noni Madueke|Brando Bailey-Joseph|Alysson|Marcus Tavernier|Michael Kayode|Yankuba Minteh|Pedro Neto|Jamie Gittens|Daniel Muñoz|Thierno Barry|Oscar Bobb|Wilfried Gnonto|Jeremie Frimpong|Rio Ngumoha|Savinho|Omar Marmoush|Amad|Jacob Murphy|Anthony Elanga|Omari Hutchinson|Chemsdine Talbi|Micky van de Ven|Ephron Mason-Clark|Sindre Walle Egeli|Matt Crooks
+FF:William Saliba|Martin Ødegaard|Amadou Onana|Emiliano Buendía|Amine Adli|Mikkel Damsgaard|Diego Gómez|Kaoru Mitoma|Moisés Caicedo|João Pedro|Ismaïla Sarr|Jørgen Strand Larsen|Beto|Antonee Robinson|Ethan Ampadu|Virgil van Dijk|Joško Gvardiol|Phil Foden|Diogo Dalot|Malick Thiaw|Sandro Tonali|Chris Wood|Noah Sadiki|Pedro Porro|Brandon Thomas-Asante
+SPL:Jurriën Timber|Declan Rice|Youri Tielemans|Justin Kluivert|Nathan Collins|Pascal Groß|Reece James|Enzo Fernández|Adam Wharton|Jarrad Branthwaite|Emile Smith Rowe|Brenden Aaronson|Ryan Gravenberch|Alexis Mac Allister|Marc Guéhi|Rodri|Kobbie Mainoo|Bryan Mbeumo|Jacob Ramsey|Yoane Wissa|Elliot Anderson|Granit Xhaka|Xavi Simons|Jack Rudoni|Ellis Simms
+RT:Paul Merson|Dwight Yorke|Dion Dublin|Glenn Murray|Mathias Jensen|Danny Welbeck|Marcel Desailly|Ruud Gullit|Gábor Király|Attilio Lombardo|James Rodríguez|Duncan Ferguson|Bobby Zamora|Dimitar Berbatov|Steve McManaman|Robbie Fowler|Samir Nasri|Shaun Wright-Phillips|Craig Bellamy|Gary Pallister|Ryan Giggs|Federico Macheda|Les Ferdinand|Claudio Reyna|Djibril Cissé
+8B:Santi Cazorla|Olivier Giroud|Darren Bent|Simon Francis|James Milner|Petr Čech|David Luiz|Daniel Sturridge|Yannick Bolasie|Yakubu|Clint Dempsey|Steven Gerrard|Fernando Torres|David Silva|Yaya Touré|Nani|Kevin Nolan|Papiss Cissé|Obafemi Martins|John O'Shea
+RTN:Didier Drogba|Rio Ngumoha|Mario Balotelli|Sergio Agüero|Wayne Rooney
+CC:Ian Wright|Juan Pablo Ángel|Gabriel Agbonlahor|Jermain Defoe|Danny Welbeck|Thiago Silva|Eden Hazard|Eidur Gudjohnsen|Iain Dowie|Wilfried Zaha|Duncan Ferguson|Steed Malbranque|Brian McBride|John Barnes|Roberto Firmino|Nicolas Anelka|Pablo Zabaleta|Yaya Touré|Riyad Mahrez|Roy Keane|Robin van Persie|Alexis Sánchez|Alan Shearer|Patrick Kluivert|Kevin Phillips
+PT:Eberechi Eze|Cole Palmer|Eden Hazard|Iliman Ndiaye|Philippe Coutinho|Rayan Cherki|Sergio Agüero|Matheus Cunha|Wayne Rooney|Harry Kane
+VI:Viktor Gyökeres|Ollie Watkins|Charalampos Kostoulas|Marc Cucurella|Jean-Philippe Mateta|Alex Iwobi|Hugo Ekitike|Erling Haaland|Patrick Dorgu|Chemsdine Talbi
+MA:Gabriel Magalhães|Gabriel Martinelli|Evanilson|Dango Ouattara|Yasin Ayari|Jesse Derry|Alejandro Garnacho|Yéremy Pino|Kevin|Noah Okafor|Jeremie Frimpong|Dominik Szoboszlai|Jérémy Doku|Godwill Kukonki|Benjamin Šeško|Harvey Barnes|Igor Jesus|Enzo Le Fée|Lucas Bergvall|Haji Wright
+OF:Tijjani Reijnders|Moisés Caicedo|Sandro Tonali|Kevin Schade|Gabriel Martinelli|Bryan Mbeumo|Bukayo Saka|Evanilson|João Pedro|Ezri Konsa|Bruno Fernandes|Antoine Semenyo|Noah Okafor|Virgil van Dijk|Bruno Guimarães
+GB:Thierry Henry|Didier Drogba|Mohamed Salah|Luis Suárez|Carlos Tevez|Erling Haaland|Robin van Persie|Alan Shearer|Kevin Phillips
+QU:Eberechi Eze|Alex Tóth|Dango Ouattara|Carlos Baleba|Pedro Neto|Jean-Philippe Mateta|Kiernan Dewsbury-Hall|Oscar Bobb|Noah Okafor|Rio Ngumoha|Charlie Gray|Tijjani Reijnders|Bryan Mbeumo|Sean Neave|Dan Ndoye
+BB:Martin Ødegaard|Max Dowman|Morgan Rogers|Rayan|Igor Thiago|Danny Welbeck|Ryan Kavuma-McQueen|Estêvão Willian|Joél Drakes-Thomas|Charly Alcaraz|Kevin|Brenden Aaronson|Florian Wirtz|Alexander Isak|Phil Foden|Jérémy Doku|Benjamin Šeško|Amad|Bruno Guimarães|Omari Hutchinson|Eliezer Mayenda|Mohammed Kudus|Jack Rudoni|George Hirst|Oli McBurnie
+CD:Viktor Gyökeres|Thierry Henry|Morgan Rogers|Ollie Watkins|Frank Lampard|João Pedro|Erling Haaland|Bruno Fernandes|Wayne Rooney|Granit Xhaka
+HP:Max Dowman|Bukayo Saka|Ollie Watkins|Tyler Adams|Kevin Schade|Yankuba Minteh|Eden Hazard|Brennan Johnson|Iliman Ndiaye|Alex Iwobi|Brenden Aaronson|Roberto Firmino|Rayan Cherki|Mario Balotelli|Bryan Mbeumo|Edinson Cavani|Sandro Tonali|Igor Jesus|Granit Xhaka|Lucas Bergvall
+PS:Declan Rice|Brian Madjo|Junior Kroupi|Kaye Furo|Diego Gómez|Cole Palmer|Yéremy Pino|Tyler Dibling|Oscar Bobb|Dominic Calvert-Lewin|Florian Wirtz|Fernando Torres|Antoine Semenyo|Matheus Cunha|Eric Cantona|Nick Woltemade|Morgan Gibbs-White|Brian Brobbey|Xavi Simons|Haji Wright
+TR:Thierry Henry|Frank Lampard|Clint Dempsey|Steven Gerrard|Mohamed Salah|Kevin De Bruyne|David Beckham|Wayne Rooney|Nolberto Solano|Gareth Bale
+DR:Brian Madjo|Rayan|Jesse Derry|Jérémy Jacquet|JJ Gabriel
+UBM:Bukayo Saka|Brian Madjo|Igor Thiago|Estêvão Willian|Iliman Ndiaye|Dominik Szoboszlai|Gianluigi Donnarumma|Erling Haaland|Matheus Cunha|Bruno Guimarães
+AK:Bukayo Saka|Morgan Rogers|Igor Thiago|Estêvão Willian|Josh King|Jérémy Jacquet|Erling Haaland|Bruno Fernandes|JJ Gabriel|Morgan Gibbs-White
+GL:Declan Rice|Max Dowman|Thierry Henry|Morgan Rogers|Rayan|Igor Thiago|Cole Palmer|Estêvão Willian|Wayne Rooney|Steven Gerrard|Florian Wirtz|Kevin De Bruyne|Antoine Semenyo|Erling Haaland|Bruno Fernandes|David Beckham|JJ Gabriel|Bruno Guimarães|Alan Shearer|Harry Kane`.split('\n').map(l=>{const [k,v]=l.split(':');return[k,v.split('|')]}));
+const RC=new Set([23,27,34,45,46,56,61,72,97,99,102,108,141,144,161,171,179,186,189,194,197,198,212,240,248,255,261,262,263,267,271,280,293,294,296,298,299]);
+const T1='Arsenal,Aston Villa,Bournemouth,Bournemouth,Brighton,Brighton,Chelsea,Chelsea,Chelsea,Crystal Palace,Crystal Palace,Fulham,Leeds United,Liverpool,Liverpool,Manchester City,Manchester United,Manchester United,Nottingham Forest,Sunderland'.split(','),T2='Arsenal,Aston Villa,Bournemouth,Brentford,Brighton,Chelsea,Crystal Palace,Everton,Fulham,Leeds United,Liverpool,Manchester City,Manchester United,Newcastle United,Nottingham Forest,Sunderland,Tottenham Hotspur,Coventry City,Ipswich Town,Hull City'.split(',');
+const who=e=>!e||e.p==null?'':e.p===''?PB[e.num-1]:e.c?PI[e.p]?.[e.num-1]||'':'',team=e=>e?.p===''?(e.num<=20?T1[e.num-1]:T2[Math.floor((e.num-21)/14)]):'';
+const words=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ø/g,'o').replace(/ß/g,'ss').replace(/ı/g,'i').split(/[^a-z]+/).filter(w=>w.length>1);
+const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]};
+const near=(x,y)=>x===y||(Math.min(x.length,y.length)>4&&lev(x,y)<2);
+// имена совпадают, если фамилия одного есть в другом
+const same=(a,b)=>{const x=words(a),y=words(b);if(!x.length||!y.length)return false;const [s,l]=x.length<y.length?[x,y]:[y,x];return s.every(w=>l.some(v=>near(w,v)))||(near(x.at(-1),y.at(-1))&&x[0][0]===y[0][0])};
+const ALL=[...PB.map((n,i)=>({n,code:String(i+1)})),...Object.entries(PI).flatMap(([k,a])=>a.map((n,i)=>({n,code:k+'-'+(i+1)})))];
+// ---------- Panini Prizm FIFA World Cup 2026 ----------
+const Q=(str,w='')=>str.split(';').map(x=>{const m=x.trim().match(/^(.*?)(?: (\d+))?$/);return P(m[1],m[2]?+m[2]:null,w)});
+const WBASE=[...Q('Silver;Hyper;Pandora;Rattlesnake','хобби'),...Q('Celestial Lattice;Disco;Flash;Green Ice;Lazer;RGB Mojo;Red White and Blue;Wave;White Sparkle'),...Q('Breakaway Blue and Red','Breakaway'),...Q('Choice;Choice Tiger Stripe;Choice Zebra;Choice Giraffe;Choice Elephant','Choice'),...Q('Preferred;Preferred Genesis','Hobby Preferred'),
+...Q('Purple Disco 355','Mega'),...Q('Orange Flash 315'),...Q('Orange Disco 299','Mega'),...Q('Purple Hyper 299','хобби'),...Q('Orange Lazer 260;Teal Flash 255;Fluorescent Blue Wave 225'),...Q('Orange Pandora 215','хобби'),...Q('Fuchsia Disco 199','Mega'),...Q('Fuchsia Flash 195;Fluorescent Yellow Wave 180'),...Q('Bronze Disco 175',"Mega Dick's"),...Q('Teal Disco 149;Orange Wave 125'),...Q('Preferred Orange 99','Hobby Preferred'),...Q('Red Disco 99','Mega'),...Q('Teal Wave 99;Purple Wave 95'),...Q('Old Glory 94;Maple Leaf 86','хобби'),...Q('Choice Red 85','Choice'),...Q('Breakaway Lavender 75','Breakaway'),...Q('Preferred Red 75','Hobby Preferred'),...Q('Aguila 70','хобби'),...Q('Green and White Disco 70',"Mega Dick's"),...Q('Fuchsia Wave 65'),...Q('Panini Logo 61','хобби'),...Q('Blue Wave 55'),...Q('Red 50','хобби'),...Q('Preferred Blue 49','Hobby Preferred'),...Q('Blue Disco 49;Pink Wave 45'),...Q('Blue 40','хобби'),...Q('Red Wave 39'),...Q('Choice Blue 38','Choice'),...Q('Multicolor 26','хобби'),...Q('Pink Disco 25'),...Q('Cracked Ice 23','хобби'),...Q('Cherry Blossom 20;White Disco 20;White Wave 20;Lotus Flower 18;Pink Mojo 11'),...Q('Gold 10','хобби'),...Q('Breakaway Gold 10','Breakaway'),...Q('Preferred Gold 10','Hobby Preferred'),...Q('Gold Celestial Lattice 10;Gold Wave 10;Black and Gold Wave 8;Plum Blossom 8'),...Q('Green 5','хобби'),...Q('Preferred Green 5','Hobby Preferred'),...Q('Gold Shimmer 5','FOTL'),...Q('Green Celestial Lattice 5'),...Q('Green Disco 5','Mega'),...Q('Green Flash 5;Green Lazer 5;Green Wave 5'),...Q('Black 1','хобби'),...Q('Breakaway Black 1','Breakaway'),...Q('Choice Nebula 1','Choice'),...Q('Preferred Black 1','Hobby Preferred'),...Q('Black Shimmer 1','FOTL'),...Q('Black Celestial Lattice 1;Gold Power 1')];
+const WINS=Q('Silver;Wave;Breakaway;Preferred;Celestial Lattice;Orange 25;Gold 10;Breakaway Gold 10;Preferred Gold 10;Gold Celestial Lattice 10;Gold Wave 10;Blue Shimmer 8;Green 5;Black 1;Breakaway Black 1;Preferred Black 1;Black Celestial Lattice 1;Black Wave 1'),WMOJO=Q('Mojo 25;Gold 10;Black 1');
+// v: тираж свой у каждого игрока
+const WAUTO=[...Q('Silver;Red;Blue;Blue Shimmer;Wave;Breakaway;Choice;Preferred;Celestial Lattice;Gold;Breakaway Gold;Choice Gold;Preferred Gold;Gold Celestial Lattice;Gold Wave').map(p=>({...p,v:1,w:'тираж зависит от игрока'})),...Q('Black 1;Breakaway Black 1;Choice Black 1;Preferred Black 1;Black Celestial Lattice 1;Black Shimmer 1;Gold Power 1')];
+const WC=[['Base',500,'Базовая карта',WBASE],['Variations',25,'Вариация базовой карты',[]],
+...['Aces','Connections','Global Reach','New Era','Phenomenon','Scorers Club','Screamers','Trophy Hunting'].map(n=>[n,25,'Вставка',WINS]),['Team Badges',50,'Вставка',WMOJO],['World Cup Posters',16,'Вставка',WMOJO],['National Landmarks',34,'Редкая вставка (short print)',WMOJO],
+...[['Color Blast',42],['Color Blast Duals',14],['National Pride',56],['Prizmania',30],['Manga',30],['Alter Ego',13]].map(x=>[...x,'Редкая вставка (SSP)',[]]),['Color Wheel',14,'Вставка',[]],
+...[['Signatures',48],['Penmanship',48],['International Ink',48],['Global Graphs',49],['National Heroes',42],['2012 Prizm Throwback Signatures',47],['1994 Team USA Signatures',9],['Signature Moments',5],['Winning Captains',5]].map(x=>[...x,'Автограф',WAUTO]),['Dual Signatures',37,'Двойной автограф',WAUTO],['Trio Signatures',30,'Тройной автограф',WAUTO],['Quad Signatures',19,'Четверной автограф',WAUTO]
+].map(([n,c,t,par])=>({n,c,t,par}));
+const NAMES={pl26:'Topps Premier League Flagship 2026/27',wc26:'Panini Prizm FIFA World Cup 2026'};
+const col=c=>c.coll??(c.is_pl_2627?'pl26':'');
+const flat=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const findW=x=>WC.find(e=>flat(e.n)===flat(x))||null;
+const ent=r=>col(r)==='pl26'?find(r.code):col(r)==='wc26'?findW(r.subset):null;
+function find(code){
+  const c=String(code||'').toUpperCase().replace(/[\s#№]/g,'').replace(/[–—]/g,'-');let m=c.match(/^(?:FS-?)?(\d{1,3})$/);
+  if(m){const n=+m[1];return n>=1&&n<=300&&!(c[0]=='F'&&n>20)?{p:'',n:n<=20?'Future Stars':'Основной набор',t:'Базовая карта',par:BASE,num:n}:null}
+  for(const s of SETS){m=c.match(new RegExp('^'+s.p+(s.c?'-?(\\d{1,2})$':'-([A-Z]{1,4}\\d?)$')));if(m&&(!s.c||(+m[1]>=1&&+m[1]<=s.c)))return{...s,num:m[1]}}
+  return null}
+const runOf=s=>{const m=String(s||'').match(/\/\s*(\d+)/);return m?+m[1]:null};
+const pl=p=>p.r?p.n+(p.r==1?' 1/1':' /'+p.r):p.n;
+// ---------- сверка ответа с чек-листом ----------
+function check(r){
+  const co=col(r),run=runOf(r.serial),e=ent(r),w=[];r.entry=e?{n:e.n,t:e.t}:null;r.sure={...r.confidence};
+  if(!co){w.push('Этой коллекции нет во встроенных чек-листах. Заполни название, номер и параллель вручную.');return r.warn=w,r}
+  if(!e){w.push(co==='wc26'?'Подсерия не определена. Выбери её ниже и нажми «Сверить заново».':r.code?`Номера ${r.code} нет в чек-листе Flagship 26/27. Возможно, он прочитан неверно или карта из другой коллекции.`:'Номер карты не прочитан, поэтому сверить её с чек-листом нельзя. '+(r.player&&ALL.some(c=>same(c.n,r.player))?`Номера этого игрока в наборе: ${ALL.filter(c=>same(c.n,r.player)).map(c=>c.code).join(', ')}.`:''));return r.warn=w,r}
+  if(co==='pl26'){r.sure.type='high';const n=who(e);
+    if(n&&!r.player){r.player=n;r.club=r.club||team(e)}
+    else if(n&&!same(n,r.player)){r.sure.type='low';const o=ALL.filter(c=>same(c.n,r.player)).map(c=>c.code);w.push(`Под номером ${r.code} в официальном чек-листе ${n}, а на карте прочитано ${r.player}. `+(o.length?`У этого игрока номера: ${o.join(', ')}.`:'Проверь номер и имя.'))}
+    if(n&&e.p==='')r.rookie=RC.has(e.num)}
+  else{const n=+(String(r.code).match(/\d+/)||[0])[0];if(n>e.c){r.sure.type='low';w.push(`В «${e.n}» всего ${e.c} карт, а номер прочитан как ${r.code}. Проверь номер и подсерию.`)}}
+  const cur=e.par.find(p=>p.n===r.parallel),was=r.parallel;
+  if(run){const fit=e.par.filter(p=>p.r===run),vary=e.par.some(p=>p.v);
+    if(fit.length==1&&!(vary&&cur?.v)){r.parallel=fit[0].n;r.sure.parallel='high';if(was&&was!==r.parallel){r.sure.parallel='medium';w.push(`Выбрано «${was}», но тираж /${run} в чек-листе есть только у «${r.parallel}». Проверь, верно ли прочитан тираж.`)}}
+    else if(cur?.v||fit.includes(cur)){}
+    else if(fit.length){r.parallel='';r.sure.parallel='low';w.push(`С тиражом /${run} есть несколько вариантов: ${fit.map(p=>p.n).join(', ')}. Выбери узор ниже.`)}
+    else if(vary){r.sure.parallel='low';w.push(co==='pl26'?'У автографов Golden Boot тираж равен числу голов игрока в том сезоне.':'У автографов Prizm тираж свой у каждого игрока, поэтому параллель определяй по цвету и узору.')}
+    else{r.sure.parallel='low';w.push(`У «${e.n}» в чек-листе нет параллели с тиражом /${run}. Проверь тираж и ${co==='wc26'?'подсерию':'номер карты'}.`)}
+  }else if(cur?.r){r.sure.parallel='low';w.push(`У «${cur.n}» должен быть напечатан тираж ${cur.r==1?'1/1':'/'+cur.r}, но он не прочитан. Если тиража на карте нет, это другая версия.`)}
+  else if(!cur&&r.parallel&&r.parallel!==NONE){r.sure.parallel='low';w.push(`Параллели «${r.parallel}» нет в списке для «${e.n}».`)}
+  return r.warn=w,r}
+// ---------- ручной поиск ----------
+const HEX={Aqua:'#35c4c9',Pink:'#f06fa8',Yellow:'#f5d22e',Purple:'#7d46b8',Blue:'#2a66cf',Green:'#249a55',Gold:'#cfa032',Orange:'#ef7a1f',Black:'#26211f',Red:'#d02a2a',Blackout:'#0d0b0b',Premier:'#6a3b8f',Teal:'#1b9a96',Fuchsia:'#d0308f',Bronze:'#a8693a',Lavender:'#b79be0',White:'#e9e4e4',Silver:'#b9bcc2',Old:'#c9384a',Maple:'#d8323a',Aguila:'#1f8a56',Cherry:'#f3a6c0',Lotus:'#e58ab0',Plum:'#86427a',Nebula:'#4b2a78'};
+const hue=n=>{for(const x of n.split(' '))if(HEX[x])return HEX[x];return'#b9aeb0'};
+const sw=n=>`<span class="sw ${/Sparkle|Shimmer|Glory/.test(n)?'sparkle':/Disco/.test(n)?'disco':/Wave/.test(n)?'wave':/Mini/.test(n)?'mini':/Voltage|Lazer|Flash/.test(n)?'volt':/Netb|Ice|Lattice/.test(n)?'net':/Rainbow|fractor|Silver|Hyper|Pandora|Mojo|Multicolor/i.test(n)?'rainbow':''}" style="--c:${hue(n)}${/^Black &/.test(n)?';background-color:#8b8583':''}"></span>`;
+$('l-run').innerHTML='<option value="">Любой</option><option value="0">Тиража нет</option>'+[...new Set([...BASE,...WBASE].map(p=>p.r).filter(Boolean))].sort((a,b)=>b-a).map(r=>`<option value="${r}">${r==1?'1/1':'/'+r}</option>`).join('');
+$('l-sub').innerHTML=$('e-sub').innerHTML=WC.map(e=>`<option>${esc(e.n)}</option>`).join('');$('e-sub').insertAdjacentHTML('afterbegin','<option value="">Не знаю</option>');
+function look(){
+  const wc=$('l-coll').value==='wc26';$('l-codel').hidden=wc;$('l-subl').hidden=!wc;
+  const code=wc?'x':$('l-code').value.trim(),e=wc?findW($('l-sub').value):find(code||'21'),v=$('l-run').value;
+  $('l-hits').innerHTML='';
+  if(!e&&!wc){const q=words(code).join(' '),h=q.length>2?ALL.filter(c=>words(c.n).join(' ').includes(q)):[];
+    if(h.length){$('l-out').textContent=`Найдено карт: ${h.length}.`+(h.length>40?' Показаны первые 40.':' Выбери номер, чтобы увидеть параллели.');$('l-hits').innerHTML=h.slice(0,40).map(c=>`<button class="q" data-c="${c.code}">${c.code} ${esc(c.n)}</button>`).join('');$('pars').innerHTML='';return}}
+  if(!e){$('l-out').textContent='Ничего не найдено в чек-листе. Примеры: 145, BM-7, BA-MS, Haaland.';$('pars').innerHTML='';return}
+  const a=e.par.filter(p=>v===''||(v==='0'?!p.r&&!p.v:p.r==v||p.v));
+  $('l-out').textContent=`${who(e)&&code?who(e)+(e.p===''&&RC.has(e.num)?' (RC)':'')+'. ':''}${code?e.n:'Базовые карты'}, ${e.t[0].toLowerCase()+e.t.slice(1)}. `+(a.length?`Подходит параллелей: ${a.length}.`:v==='0'?'Без тиража это обычная версия.':v===''?'Параллелей в чек-листе нет.':'С таким тиражом параллелей нет.');
+  $('pars').innerHTML=a.map(p=>`<li>${sw(p.n)}${esc(pl(p))}<small>${esc(p.w)}</small></li>`).join('')}
+$('l-hits').onclick=e=>{const b=e.target.closest('[data-c]');if(b){$('l-code').value=b.dataset.c;look()}};
+$('l-code').oninput=$('l-run').onchange=$('l-coll').onchange=$('l-sub').onchange=look;
+// ---------- фото ----------
+const pics={};let cur=null,busy=false,eng=null;
+const say=t=>$('status').textContent=t;
+async function shrink(file,max,q){
+  const u=URL.createObjectURL(file);
+  try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('blob')),'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
+const dataUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+function ready(){$('go').disabled=busy||!pics.back&&!pics.front;$('clear').hidden=busy||!(pics.front||pics.back||pics.extra||cur);
+  if(!busy)say(pics.front&&pics.back?'Фото готовы.':pics.front?'Добавь фото оборота: там номер карты.':pics.back?'Добавь лицевую сторону: там часто напечатан тираж.':'Добавь фото лицевой и оборотной стороны.')}
+async function put(k,file){
+  if(!file||busy)return;
+  try{const b=await shrink(file,2600,.93);if(pics[k])URL.revokeObjectURL(pics[k].u);pics[k]={b,u:URL.createObjectURL(b)};
+    const box=document.querySelector(`[data-k=${k}]`);let im=box.querySelector('img');if(!im){im=document.createElement('img');im.alt='';box.querySelector('svg').after(im)}im.src=pics[k].u;im.hidden=false;ready();engine().catch(()=>{})}
+  catch{say('Не получилось открыть это фото. Сохрани его как JPEG или PNG и добавь снова.')}}
+for(const box of document.querySelectorAll('[data-k]')){const k=box.dataset.k,i=box.querySelector('input');i.onchange=()=>{put(k,i.files[0]);i.value=''};
+  box.ondragover=e=>{e.preventDefault();box.classList.add('over')};box.ondragleave=()=>box.classList.remove('over');box.ondrop=e=>{e.preventDefault();box.classList.remove('over');put(k,e.dataTransfer.files[0])}}
+$('clear').onclick=()=>{for(const k in pics){URL.revokeObjectURL(pics[k].u);delete pics[k];const im=document.querySelector(`[data-k=${k}] img`);if(k=='extra'){im.hidden=true;im.removeAttribute('src')}else im.remove()}cur=null;$('result').hidden=true;ready();$('scan').scrollIntoView()};
+// ---------- чтение текста на устройстве (Tesseract) ----------
+const abs=f=>new URL(f,document.baseURI).href;
+function engine(){return eng??=(async()=>{
+  if(!window.Tesseract)await new Promise((ok,no)=>{const t=document.createElement('script');t.src=abs('tesseract.min.js');t.onload=ok;t.onerror=()=>no(Error('script'));document.head.append(t)});
+  const res=await fetch(abs('eng.txt'));if(!res.ok)throw Error('data '+res.status);
+  const bin=atob((await res.text()).trim()),data=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)data[i]=bin.charCodeAt(i);
+  const make=blob=>Promise.race([Tesseract.createWorker([{code:'eng',data}],1,{workerPath:abs('worker.min.js'),corePath:abs('core.wasm.js'),workerBlobURL:blob,cacheMethod:'none',errorHandler:()=>{}}),new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),60000))]);
+  try{return await make(true)}catch(e){console.warn('worker',String(e));return await make(false)}
+})().catch(e=>{eng=null;throw e})}
+// участок фото: серый, растянутый контраст, нужный размер; at = [x,y,w,h] в долях
+async function prep(b,{at=[0,0,1,1],w=1900,rot=0,inv=false,cut=''}={}){
+  const im=await createImageBitmap(b),sx=at[0]*im.width,sy=at[1]*im.height,sw=at[2]*im.width,sh=at[3]*im.height,k=w/(rot%180?sh:sw),dw=Math.round(sw*k),dh=Math.round(sh*k),c=document.createElement('canvas');
+  c.width=rot%180?dh:dw;c.height=rot%180?dw:dh;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.translate(c.width/2,c.height/2);g.rotate(rot*Math.PI/180);g.drawImage(im,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh);im.close();
+  const d=g.getImageData(0,0,c.width,c.height),a=d.data,H=new Uint32Array(256);
+  for(let i=0;i<a.length;i+=4)H[a[i]=(a[i]*77+a[i+1]*150+a[i+2]*29)>>8]++;
+  let n=a.length/4,lo=0,hi=255,t=0;for(;lo<250&&(t+=H[lo])<n*.01;lo++);t=0;for(;hi>lo+5&&(t+=H[hi])<n*.01;hi--);
+  for(let i=0;i<a.length;i+=4){let v=Math.max(0,Math.min(255,(a[i]-lo)*255/(hi-lo)));if(inv)v=255-v;a[i]=a[i+1]=a[i+2]=v}
+  if(cut){ // блёстки: сглаживаем и оставляем только самое светлое (или самое тёмное)
+    const W=c.width,h=c.height;let p=new Float32Array(W*h),q=new Float32Array(W*h);for(let i=0;i<p.length;i++)p[i]=a[i*4];
+    for(let n=0;n<2;n++){for(const [dx,dy] of[[1,0],[0,1]]){const s=dx?1:W;for(let y=0;y<h;y++)for(let x=0;x<W;x++){const i=y*W+x,e=dx?x>1&&x<W-2:y>1&&y<h-2;q[i]=e?(p[i-2*s]+p[i-s]+p[i]+p[i+s]+p[i+2*s])/5:p[i]}[p,q]=[q,p]}}
+    for(let i=0;i<p.length;i++){const v=(cut==='light'?p[i]>185:p[i]<75)?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=v}}
+  g.putImageData(d,0,0);return c}
+async function read(b,o={}){const w=await engine();await w.setParameters({tessedit_pageseg_mode:o.psm||'11',tessedit_char_whitelist:o.only||'',user_defined_dpi:'300'});return(await w.recognize(await prep(b,o))).data.text||''}
+// ---------- поиск карты в прочитанном тексте ----------
+const RUNS=new Set([...BASE,...WBASE,...WINS,...WMOJO,...SETS.flatMap(x=>x.par)].map(p=>p.r).filter(Boolean));
+function serialIn(t){
+  let best='';for(const m of t.replace(/[OoОо]/g,'0').matchAll(/(?<![\d\/.,])(\d{1,3}) ?[\/|] ?(\d{1,3})(?![\d\/.,])/g)){const a=+m[1],b=+m[2];
+    if(a<1||a>b||!RUNS.has(b)&&!(b>=14&&b<=40&&/G[BK]-/.test(t))||(b===a+1&&m[1].length===2&&b>9&&b<40))continue;
+    const v=m[1]+'/'+m[2];if(!best||m[1].length===m[2].length&&best.split('/')[0].length!==best.split('/')[1].length)best=v}
+  return best}
+const has=(ws,n)=>{const w=words(n);return w.length>0&&w.every(x=>ws.some(y=>near(x,y)))};
+function parse(text){
+  const T=text.toUpperCase().replace(/[–—_]/g,'-'),ws=[...new Set(words(text))],nums=new Set((T.match(/(?<![\d\/.:,])\d{1,3}(?![\d\/.:,%])/g)||[]).map(Number));
+  const prizm=/PR[I1L]ZM|PAN[I1L]N[I1L]/.test(T),topps=ws.some(w=>near(w,'topps'))||/PREMIER\s*LEAGUE/.test(T);
+  const codes=new Set(),autos=[];
+  for(const e of SETS){
+    if(e.c)for(const m of T.matchAll(new RegExp('(?<![A-Z0-9])'+e.p+'[ .\\-]{0,2}([0-9OIL]{1,2})(?![0-9A-Z\\/])','g'))){const n=+m[1].replace(/O/g,'0').replace(/[IL]/g,'1');if(n>=1&&n<=e.c)codes.add(e.p+'-'+n)}
+    else for(const m of T.matchAll(new RegExp('(?<![A-Z0-9])'+e.p+' ?- ?([A-Z]{2,4})(?![A-Z0-9])','g')))autos.push(e.p+'-'+m[1])}
+  const nameOf={};for(const n of new Set(ALL.map(c=>c.n))){const w=words(n),l=w.at(-1);nameOf[n]=w.length&&has(ws,n)?(w.length>1?3:l.length>4?2:1.2):w.length>1&&l.length>4&&ws.some(y=>near(l,y))?2:0}
+  const setSeen={};for(const e of SETS)if(e.c)setSeen[e.p]=has(ws,e.n.replace(/\d/g,''))&&words(e.n).length>0;
+  const fs=has(ws,'Future Stars');
+  const cand=ALL.map(c=>{const base=/^\d/.test(c.code),k=c.code.split('-')[0],code=codes.has(c.code),num=base&&nums.has(+c.code),nm=nameOf[c.n];
+    return{...c,nm,code2:code,num,score:nm+(code?(nm?5:2.5):0)+(num&&nm?1.5:0)+(!base&&setSeen[k]?3:0)+(base&&nm?.5:0)+(base&&+c.code<=20&&fs&&nm?2:0)}}).filter(c=>c.nm||c.code2).sort((a,b)=>b.score-a.score);
+  const top=cand[0],auto=autos.find(a=>{const e=find(a);if(!e)return false;const ini=a.split('-')[1];return/AUTOGRAPH|SIGNED|RELIC|AUTHENTIC/.test(T)||ALL.some(c=>nameOf[c.n]&&words(c.n).map(w=>w[0].toUpperCase()).join('')===ini)});
+  const player=Object.entries(nameOf).sort((a,b)=>b[1]-a[1])[0],years=[...new Set(T.match(/20[12]\d/g)||[])];
+  return{prizm,topps,cand,top,auto,player:player?.[1]>=1.2?player[0]:'',years,serial:serialIn(text),ws,nums,T}}
+function decide(q,text){
+  const r={player:'',club:'',set:'',season:'',coll:'',code:'',subset:'',type:'',parallel:'',serial:q.serial,rookie:/ROOKIE/.test(q.T),confidence:{set:'medium',type:'medium',parallel:'medium'},evidence:[],check:[],alternatives:[],choices:[],text};
+  const ev=r.evidence;
+  if(q.prizm){r.coll='wc26';ev.push('На карте есть надпись Prizm или Panini.');const f=WC.filter(e=>!/^(Base|Variations)$/.test(e.n)&&has(q.ws,e.n)).sort((a,b)=>b.n.length-a.n.length)[0];r.subset=f?f.n:'Base';if(f)ev.push('Прочитано название подсерии: '+f.n+'.');else r.confidence.type='low';
+    const m=text.split('\n').map(x=>x.trim().match(/^(?:N[O0]\.?|#)?\s?(\d{1,3})$/i)).find(Boolean);if(m&&+m[1]>0){r.code=String(+m[1]);ev.push('Номер похож на '+r.code+'.')}
+    r.check.push('Имя игрока у Prizm впиши сам: списка игроков этого набора в сканере нет.');if(!f)r.check.push('Проверь подсерию: если на карте есть название вставки, выбери его ниже.')}
+  else if(q.auto){r.coll='pl26';r.code=q.auto;r.player=q.player;ev.push('Прочитан номер автографа или реликвии '+q.auto+'.')}
+  else if(q.top){const t=q.top;r.coll='pl26';r.code=t.code;r.player=t.n;
+    if(t.nm)ev.push('Прочитано имя: '+t.n+'.');if(t.code2||t.num)ev.push('Прочитан номер '+t.code+'.');
+    const gap=t.score-(q.cand[1]?.score||0),sure=t.nm&&(t.code2&&gap>=.5||t.num&&gap>=1||gap>=1.5);
+    if(!sure){r.choices=q.cand.filter(c=>c.n===t.n||c.score>=t.score-1.5).slice(0,12).map(c=>({code:c.code,n:c.n}));if(r.choices.length<2)r.choices=[];r.unsure=true;r.check.push('Номер прочитан не полностью, сравни его с оборотом.')}}
+  else if(q.topps){r.coll='pl26';ev.push('Есть надпись Topps или Premier League, но номер и имя не прочитались.')}
+  if(r.coll){const now=q.years.some(y=>y>='2026')||/26\s?\/\s?27/.test(q.T);if(now){r.confidence.set='high';ev.push('Год на карте: 2026 или новее.')}else r.check.push('Проверь год на обороте: у карт этой коллекции там 2026.')}
+  if(r.serial)ev.push('Прочитан тираж '+r.serial+'.');
+  return r}
+const settle=r=>{ // без тиража и без ненумерованных вариантов остаётся обычная версия
+  const e=ent(r);if(e&&!r.serial&&!r.parallel&&!e.par.some(p=>!p.r)){r.parallel=NONE;r.check.push('Тираж не найден, поэтому карта считается обычной. Если он есть, нажми на него на фото.')}
+  check(r);if(r.unsure&&r.sure.type==='high')r.sure.type='medium';return r};
+$('go').onclick=async()=>{
+  if(busy)return;busy=true;ready();const t0=Date.now();
+  try{
+    say('Загружаю распознаватель. Это нужно один раз.');await engine();
+    let text='';const add=async(k,o,m)=>{if(!pics[k])return;say(m);text+='\n'+await read(pics[k].b,o)};
+    await add('back',{},'Читаю оборот…');await add('front',{w:1500},'Читаю лицевую сторону…');
+    let q=parse(text);
+    if(pics.back&&!q.top&&!q.auto&&!q.prizm)for(const rot of[90,270]){const t=await(say('Пробую повернуть оборот…'),read(pics.back.b,{rot}));const z=parse(text+'\n'+t);if(z.top||z.auto||z.prizm){text+='\n'+t;q=z;break}}
+    if(!q.serial){const D={only:'0123456789/'};
+      const L=[.5,.7,.5,.2],T=[[.5,.7,.5,.2],[0,.7,.5,.2],[.5,.8,.5,.2],[0,.8,.5,.2],[.5,.55,.5,.2],[.5,0,.5,.2],[0,0,.5,.2]],plan=[['extra',{w:1600}],['extra',{w:1600,inv:true}],['extra',{w:1200,cut:'light',...D}],['extra',{w:1200,cut:'dark',...D}],['front',{at:[0,.5,1,.5],w:2400,inv:true,...D}],
+        ...T.map(at=>['front',{at,w:1200,cut:'light',...D}]),['front',{at:L,w:1200,cut:'dark',...D}],['back',{at:[0,0,1,.5],w:2400,...D}],['back',{at:[0,.5,1,.5],w:2400,...D}],...T.map(at=>['back',{at,w:1200,cut:'light',...D}])];
+      let one=0;for(const [k,o] of plan){
+        if(!pics[k])continue;say('Ищу тираж…');const v=serialIn(await read(pics[k].b,o));if(v==='1/1'&&o.cut&&!one++)continue;if(v){text+='\n'+v;break}}
+      q=parse(text)}
+    const r=decide(q,text.replace(/\n\s*\n+/g,'\n').trim());r.thumb=await dataUrl(await shrink((pics.front||pics.back).b,170,.7));
+    cur=settle(r);busy=false;ready();say(`Готово за ${Math.round((Date.now()-t0)/1000)} с.`);show(true)}
+  catch(e){console.error(e);busy=false;ready();say('Не получилось прочитать фото. Обнови страницу и попробуй ещё раз. Поиск по номеру ниже работает и без фото.')}};
+// нажатие на фото: читаем участок крупно
+$('tap').onclick=async e=>{
+  const im=e.target.closest('img');if(!im||busy||!cur)return;const k=im.dataset.t,b=im.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height,r=cur,s=$('tap-s');busy=true;ready();s.textContent='Читаю этот участок…';
+  try{let got='',code='',txt='';
+    for(const [w,h] of[[.36,.12],[.22,.07]])for(const o of[{},{inv:true},{cut:'light'},{cut:'dark'}]){if(got||code)break;const at=[Math.max(0,Math.min(1-w,x-w/2)),Math.max(0,Math.min(1-h,y-h/2)),w,h],t=await read(pics[k].b,{at,w:1000,...o,psm:'6'});txt+=t+'\n';got=serialIn(t);const q=parse(t+'\n'+r.player);
+      if(!got){if(r.coll==='wc26'){const m=t.match(/(?<!\d)\d{1,3}(?!\d)/);if(m)code=String(+m[0])}else if(q.auto||q.top&&(q.top.code2||q.top.num))code=q.auto||q.top.code}}
+    if(cur!==r)return;
+    if(got||code){if(got){r.serial=got;r.parallel='';r.evidence.push('По нажатию прочитан тираж '+got+'.')}else{r.code=code;r.unsure=false;r.choices=[];r.evidence.push('По нажатию прочитан номер '+code+'.')}r.check=r.check.filter(c=>!/^Тираж не найден/.test(c)&&!(code&&/^Номер прочитан/.test(c)));if(r.parallel===NONE)r.parallel='';settle(r);show();$('tap-s').textContent=got?'Прочитан тираж '+got+'.':'Прочитан номер '+code+'.'}
+    else s.textContent='Здесь номер или тираж не прочитался'+(txt.trim()?` (вижу: ${txt.trim().split('\n')[0].slice(0,30)})`:'')+'. Нажми точнее или впиши его ниже.'}
+  catch{s.textContent='Не получилось прочитать участок. Впиши значение ниже.'}finally{busy=false;ready()}};
+const SURE={high:'Уверенно',medium:'Скорее всего',low:'Не точно, проверь'};
+function show(go){
+  const r=cur;$('result').hidden=false;
+  $('r-name').textContent=r.player||'Игрок не распознан';$('r-sub').textContent=[r.club,r.code&&'№ '+r.code,r.serial&&'тираж '+r.serial,r.rookie&&'карта новичка (RC)'].filter(Boolean).join(', ');
+  const type=r.entry?[r.entry.n,r.entry.t]:[r.subset||r.type||'Не определён',r.subset?r.type:''];
+  const cell=(l,v,s,k)=>`<div><small>${l}</small><strong>${esc(v)}</strong>${s?esc(s)+'<br>':''}<small>${k==='parallel'&&!r.parallel?'Выбери ниже':SURE[r.sure[k]]||SURE.low}</small></div>`;
+  $('r-ans').innerHTML=cell('Коллекция',({pl26:'Topps Premier League Flagship',wc26:'Panini Prizm World Cup'})[col(r)]||r.set||'Не определена',({pl26:'2026/27',wc26:'2026'})[col(r)]||r.season,'set')+cell('Тип карты',type[0],type[1],'type')+cell('Параллель',r.parallel||'Не определена',runOf(r.serial)?'Тираж '+(runOf(r.serial)==1?'1/1':runOf(r.serial)+' шт.'):'','parallel');
+  const n=cards.filter(c=>key(c)===key(r)).length,w=[...r.warn];if(n)w.push(`Такая карта у тебя уже сохранена: ${n} шт.`);
+  $('r-warn').innerHTML=w.length?`<p class="warn">${w.map(esc).join('<br>')}</p>`:'';
+  $('r-why').innerHTML=(r.evidence.length?r.evidence:['Номер, имя и тираж не прочитались. Нажми на них на фото или впиши вручную.']).map(s=>`<li>${esc(s)}</li>`).join('');
+  const ch=[...r.check,...(r.alternatives.length?['Возможные варианты: '+r.alternatives.join(', ')]:[])];$('r-altbox').hidden=!ch.length;$('r-check').innerHTML=ch.map(s=>`<li>${esc(s)}</li>`).join('');
+  $('e-player').value=r.player;$('e-set').value=r.set||'';$('e-coll').value=col(r);$('e-sub').value=findW(r.subset)?.n||'';$('e-code').value=r.code;$('e-serial').value=r.serial;opts();$('save').disabled=false;$('save').textContent='Сохранить карту';picker();
+  if(go){$('result').scrollIntoView();$('r-name').focus({preventScroll:true})}}
+function picker(){
+  const r=cur,e=ent(r),run=runOf(r.serial),ch=r.choices||[];$('r-num').hidden=!ch.length;$('numbers').innerHTML=ch.map(c=>`<button class="q" data-c="${esc(c.code)}">${esc(c.code)} ${esc(c.n)}</button>`).join('');
+  const a=e?e.par.filter(p=>run?p.r===run||p.v:!p.r):[];if(e&&!run&&a.length)a.unshift({n:NONE,w:'обычная карта'});
+  $('r-pick').hidden=a.length<2;$('pick-h').textContent=run?'Какой узор у фольги?':'Какая это версия?';$('pick-p').textContent=run?'Наклони карту к свету и выбери похожий. Узоры нарисованы условно, по названиям.':'Тираж не прочитан. Если он есть на карте, нажми на него на фото ниже. Если тиража нет, выбери версию.';
+  $('pick').innerHTML=a.map(p=>`<button data-n="${esc(p.n)}" aria-pressed="${p.n===r.parallel}">${sw(p.n)}${esc(pl(p))}</button>`).join('');
+  $('raw').textContent=r.text||'';$('tapbox').hidden=!(pics.front||pics.back);$('tap-s').textContent='Нажми на фото прямо по номеру или тиражу, и сканер прочитает этот участок крупно.';
+  $('tap').innerHTML=['back','front','extra'].filter(k=>pics[k]).map(k=>`<img data-t="${k}" alt="${k==='back'?'Оборот карты':'Лицевая сторона карты'}" src="${pics[k].u}">`).join('')}
+$('numbers').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=cur.choices.find(x=>x.code===b.dataset.c);cur.code=c.code;cur.player=c.n;cur.club='';cur.choices=[];cur.unsure=false;cur.check=cur.check.filter(t=>!/^(Номер прочитан|Тираж не найден)/.test(t));if(cur.parallel===NONE)cur.parallel='';settle(cur);show()};
+$('pick').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;cur.parallel=b.dataset.n;cur.confidence={...cur.confidence,parallel:'high'};check(cur);show()};
+function opts(){const co=$('e-coll').value,e=ent({coll:co,code:$('e-code').value,subset:$('e-sub').value});$('e-subl').hidden=co!=='wc26';$('e-setl').hidden=!!co;$('e-par').hidden=!e;$('e-partext').hidden=!!e;$('e-partext').value=cur.parallel;
+  if(e){$('e-par').innerHTML=`<option value="">Не знаю</option><option>${NONE}</option>`+e.par.map(p=>`<option value="${esc(p.n)}">${esc(pl(p))}</option>`).join('');$('e-par').value=cur.parallel;if($('e-par').selectedIndex<0)$('e-par').value=''}}
+$('e-code').onchange=$('e-coll').onchange=$('e-sub').onchange=()=>cur&&opts();
+$('recheck').onclick=()=>{const was=col(cur);cur.player=$('e-player').value.trim();cur.set=$('e-set').value.trim();cur.choices=[];cur.unsure=false;cur.coll=$('e-coll').value;if(cur.coll==='wc26')cur.subset=$('e-sub').value;if(cur.coll!==was)cur.confidence={...cur.confidence,set:cur.coll?'high':'low'};cur.code=$('e-code').value.trim();cur.serial=$('e-serial').value.trim();cur.parallel=$('e-par').hidden?$('e-partext').value.trim():$('e-par').value;cur.confidence={...cur.confidence,parallel:cur.parallel?'high':'low'};check(cur);show()};
+// ---------- мои карты ----------
+let cards=[],db=null,uid=null,gone=null,off=false;
+const key=c=>[col(c)||(c.set||'')+(c.season||''),col(c)==='wc26'?sub(c):'',c.code,c.parallel].join('|').toLowerCase().replace(/[\s-]/g,'');
+const path=id=>'data/users/'+uid+'/'+id;
+const sub=c=>c.sub??(c.entry?c.entry.n:c.subset);
+const setName=c=>NAMES[col(c)]||[c.set,c.season].filter(Boolean).join(' ');
+function draw(){
+  cards.sort((a,b)=>b.at-a.at);$('copy').hidden=$('backup').hidden=!cards.length;$('undo').hidden=!gone;
+  $('m-state').textContent=(cards.length?`Сохранено: ${cards.length}. `:'Здесь появятся карты, которые ты сохранишь после сканирования. ')+(off?'Постоянное хранилище недоступно, список пропадёт после закрытия страницы.':'');
+  $('list').innerHTML=cards.map(c=>`<div class="row">${/^data:image\/jpeg;base64,[\w+/=]+$/.test(c.thumb||'')?`<img alt="" src="${c.thumb}">`:'<i></i>'}<div><b>${esc(c.player||'Без имени')}</b>${esc([c.code,c.sub,c.parallel||'параллель не определена',c.serial].filter(Boolean).join(', '))}<br><span style="color:var(--soft)">${esc(setName(c))}</span></div><button class="q" data-del="${esc(c.id)}" aria-label="Удалить карту ${esc(c.player)}">Удалить</button></div>`).join('')}
+async function store(c){if(db)await db.doc(path(c.id)).set(c);if(!cards.some(x=>x.id===c.id))cards.push(c);draw()}
+$('save').onclick=async()=>{const r=cur,b=$('save');b.disabled=true;
+  try{await store({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),player:r.player,club:r.club,set:r.set,season:r.season,coll:col(r),is_pl_2627:col(r)==='pl26',code:r.code,sub:r.entry?r.entry.n:r.subset,type:r.entry?r.entry.t:r.type,parallel:r.parallel,serial:r.serial,rookie:!!r.rookie,thumb:r.thumb||''});b.textContent='Сохранено'}
+  catch{b.disabled=false;b.textContent='Не сохранилось, повторить'}};
+$('list').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;const c=cards.find(x=>x.id===b.dataset.del);b.disabled=true;try{if(db)await db.doc(path(c.id)).delete();gone=c;cards=cards.filter(x=>x!==c);draw()}catch{b.disabled=false;b.textContent='Не удалилось'}};
+$('undo').onclick=async()=>{const c=gone;gone=null;try{await store(c)}catch{gone=c;draw()}};
+$('copy').onclick=async()=>{const t=s=>String(s??'').replace(/[\t\r\n]+/g,' ').replace(/^[=+@]/,"'$&");
+  try{await navigator.clipboard.writeText([['Номер','Игрок','Клуб','Коллекция','Подсерия','Тип','Параллель','Тираж'],...cards.map(c=>[c.code,c.player,c.club,setName(c),c.sub,c.type,c.parallel,c.serial])].map(r=>r.map(t).join('\t')).join('\n'));$('copy').textContent='Скопировано'}catch{$('copy').textContent='Браузер не дал скопировать'}setTimeout(()=>$('copy').textContent='Скопировать для таблицы',2500)};
+// ---------- хранилище на устройстве ----------
+async function openStore(){
+  const I=await new Promise((ok,no)=>{const r=indexedDB.open('card-scanner',1);r.onupgradeneeded=()=>r.result.createObjectStore('cards',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const run=(mode,f)=>new Promise((ok,no)=>{const t=I.transaction('cards',mode),r=f(t.objectStore('cards'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
+  const id=p=>p.split('/').pop();
+  return{doc:p=>({set:c=>{navigator.storage?.persist?.().catch(()=>{});return run('readwrite',s=>s.put(c))},delete:()=>run('readwrite',s=>s.delete(id(p)))}),
+    collection:()=>({onSnapshot:(f,bad)=>run('readonly',s=>s.getAll()).then(a=>f({docs:a.map(c=>({data:()=>c}))}),bad)})}}
+const note=t=>$('b-state').textContent=t;
+$('backup').onclick=async()=>{
+  const d=new Date(),name=`karty-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,file=new File([JSON.stringify({app:'card-scanner',version:1,cards})],name,{type:'application/json'});
+  if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});note('Копия передана: '+cards.length+' карт.');return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);note('Файл копии: '+name)};
+$('restore').onclick=()=>$('f-restore').click();
+$('f-restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j?.app!=='card-scanner'||!Array.isArray(j.cards))throw 0;let n=0;const S=v=>typeof v==='string'?v.slice(0,300):'';
+    for(const c of j.cards){if(!c||!/^c[a-z0-9]{4,40}$/.test(c.id)||cards.some(x=>x.id===c.id))continue;const k={id:c.id,at:Number(c.at)||0,is_pl_2627:c.coll==='pl26',rookie:c.rookie===true,thumb:typeof c.thumb==='string'&&c.thumb.length<200000?c.thumb:''};for(const x of['player','club','set','season','coll','code','sub','type','parallel','serial'])k[x]=S(c[x]);await store(k);n++}
+    note(n?'Добавлено из копии: '+n+'.':'В копии нет новых карт.')}catch{note('Это не файл копии сканера.')}};
+// ---------- работа без интернета ----------
+if('serviceWorker'in navigator){const off=$('offline');navigator.serviceWorker.register('sw.js').then(()=>{if(!navigator.serviceWorker.controller)off.textContent='Скачиваю сканер на устройство, около 8 МБ…';return navigator.serviceWorker.ready}).then(()=>off.textContent='Готов к работе без интернета.').catch(()=>off.textContent='Работа без интернета здесь недоступна.')}
+// ---------- запуск ----------
+const hot=null;
+function start(d){if(d?.lc){$('l-coll').value=d.lc;$('l-sub').value=d.ls}if(d?.code!=null){$('l-code').value=d.code;$('l-run').value=d.run}look();ready();if(d?.cur){cur=d.cur;show()}}
+hot?.snapshot?.(()=>({lc:$('l-coll').value,ls:$('l-sub').value,code:$('l-code').value,run:$('l-run').value,cur}));
+hot?.ready?hot.ready(start):start(hot?.data);
+(async()=>{
+  const t=setTimeout(()=>$('m-state').textContent='Сохранённые карты загружаются дольше обычного.',10000);
+  try{const d=await openStore();uid='me';
+    d.collection('data/users/'+uid).onSnapshot(s=>{clearTimeout(t);db=d;cards=s.docs.map(x=>({...x.data()}));draw()},()=>{clearTimeout(t);$('m-state').textContent='Не удалось загрузить сохранённые карты. Обнови страницу.'});db=d}
+  catch{clearTimeout(t);off=true;draw()}})();
+}
+</script></body></html>
