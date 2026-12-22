@@ -149,6 +149,7 @@ textarea{width:100%;min-height:130px;border-radius:12px;border:1px solid var(--l
 <div id="toast" role="status" hidden><span id="toast-t"></span><button id="undo">Вернуть</button></div>
 <nav aria-label="Разделы"><button data-go="scan" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>Сканер</button><button data-go="look"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>Поиск</button><button data-go="album"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="7" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="7" rx="1.5"/><rect x="4" y="14" width="6.5" height="6" rx="1.5"/><path d="m14 17 2 2 4-4.5"/></svg>Альбом</button><button data-go="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="16" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h9"/></svg><span>Карты<b id="n-mine"></b></span></button></nav>
 <script src="sets.js"></script>
+<script src="match.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -314,7 +315,7 @@ async function shrink(file,max,q){
     return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('blob')),'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
 const dataUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
 function ready(){$('go').disabled=busy||!pics.back&&!pics.front;
-  if(!busy)say(pics.front&&pics.back?'Фото готовы.':pics.front?'Добавь фото оборота: там номер карты.':pics.back?'Добавь лицевую сторону: там часто напечатан тираж.':'Добавь фото лицевой и оборотной стороны.')}
+  if(!busy)say(pics.front&&pics.back?'Фото готовы.':pics.front?(cards.length?'Сохранённую карту узнаю и так. Для новой добавь оборот.':'Добавь фото оборота: там номер карты.'):pics.back?'Добавь лицевую сторону: там часто напечатан тираж.':'Добавь фото лицевой и оборотной стороны.')}
 async function put(k,file){
   if(!file||busy)return;
   try{const b=await shrink(file,2600,.93);if(pics[k])URL.revokeObjectURL(pics[k].u);pics[k]={b,u:URL.createObjectURL(b),box:await cardBox(b).catch(()=>[0,0,1,1])};
@@ -445,27 +446,43 @@ function shapes(d){
   const W=(d?.words||[]).map(w=>({t:w.text.trim(),h:w.bbox.y1-w.bbox.y0,c:w.confidence})),L=(d?.lines||[]).map(l=>({t:l.text.trim(),h:l.bbox.y1-l.bbox.y0,c:l.confidence}));
   return{tall:[...new Set(W.filter(w=>/^#?\d{1,3}$/.test(w.t)&&w.c>55).sort((a,b)=>b.h-a.h).map(w=>+w.t.replace('#','')).filter(n=>n>0))].slice(0,4),
     big:L.filter(l=>l.c>60&&/^[\p{L}.' -]{5,28}$/u.test(l.t)&&words(l.t).some(w=>w.length>3)&&!/topps|panini|prizm|league|chrome|merlin|finest|select|donruss|world|cup|rookie|future|star|united|city|madrid|fifa|uefa|club|attax|adrenalyn|midfield|defend|forward|goalkeep/i.test(l.t)).sort((a,b)=>b.h-a.h)[0]?.t||''}}
+// ---------- память: узнаём сохранённые карты по лицевой стороне ----------
+const whoIs=c=>col(c)+'|'+(c.code||'').toUpperCase().replace(/[\s-]/g,'')+'|'+(col(c)==='pl26'?'':flat(sub(c)))+'|'+(c.code?'':flat(c.player));
+async function recall(){
+  if(!window.CardMatch||!pics.front||!cards.length)return null;
+  for(const c of cards)if(!c.fp&&!c.nofp&&pic(c.thumb)&&c.thumb.length>14000){try{c.fb=await cardBox(await shrink(await blobOf(c.thumb),600,.9));c.fp=await CardMatch.print(c.thumb,c.fb);if(db)db.doc(path(c.id)).set(c).catch(()=>{})}catch{c.nofp=true}}
+  const per={},L=cards.filter(c=>c.fp&&c.fb&&pic(c.thumb)&&(c.code||c.player)&&(per[whoIs(c)]=(per[whoIs(c)]||0)+1)<4);if(!L.length)return null;
+  const byId=Object.fromEntries(L.map(c=>[c.id,c])),a=(await CardMatch.find(pics.front.b,pics.front.box,L)).map(x=>({...x,c:byId[x.id]})),t=a[0];if(!t)return null;
+  const next=a.find(x=>whoIs(x.c)!==whoIs(t.c)),z=x=>x?x.all+x.mid:0;
+  return t.n>=20&&t.all>=.62&&t.mid>=.66&&z(t)>=1.4&&z(t)-z(next)>=.2?t.c:null}
+const blobOf=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})};
+const known=(c,text)=>({player:c.player,club:c.club,set:c.set,season:c.season,coll:col(c),code:c.code,subset:sub(c),type:c.type,parallel:'',serial:'',rookie:!!c.rookie,confidence:{set:'high',type:'high',parallel:'medium'},evidence:['Узнал лицевую сторону: такая карта уже есть в твоей коллекции.'],check:['Рисунок у параллелей одинаковый, поэтому тираж и узор проверь на самой карте.'],alternatives:[],choices:[],colls:[],text});
 $('go').onclick=async()=>{
   if(busy)return;busy=true;ready();const t0=Date.now(),forced=$('h-coll').value;
   try{
+    if(cards.length&&pics.front)say('Сверяю с твоими картами…');let mem=await recall().catch(e=>{console.warn(e);return null});if(mem&&forced&&forced!==col(mem))mem=null;
     say('Загружаю распознаватель. Это нужно один раз.');await engine();
     let text='',sh={tall:[],big:''},clear=0;
     const add=async(k,o,m)=>{if(!pics[k])return;say(m);const d=await read(pics[k].b,{...inBox(k,o),full:true});text+='\n'+(d.text||'');const z=shapes(d);clear=(d.words||[]).filter(w=>w.confidence>70&&/^[\p{L}]{4,}/u.test(w.text)).length;if(k==='back')sh.tall=[...new Set([...sh.tall,...z.tall])];if(k==='front'&&!sh.big||!pics.front)sh.big=sh.big||z.big};
     await add('back',{},'Читаю оборот…');const upright=clear;await add('front',{w:1500},'Читаю лицевую сторону…');
     const good=()=>{const q=scan(text,sh),r=decide(q,forced);return{q,r,ok:r.code&&q.player&&!r.unsure&&!r.colls?.length}};
-    let g=good();
+    let g=good();if(mem&&!pics.back)g={q:g.q,r:known(mem,text),ok:true};
     if(!g.ok&&pics.back&&upright<5){const keep=text,ks=sh;let best=null;for(const rot of[90,270,180]){text=keep;sh={...ks,tall:[]};await add('back',{rot},'Пробую повернуть оборот…');if(clear>upright+2&&(!best||clear>best.n))best={n:clear,text,sh};if(clear>12)break}text=best?best.text:keep;sh=best?best.sh:ks;g=good()}
     for(const [k,o] of[['back',{local:true}],['front',{local:true,w:1700}],['back',{at:[0,0,1,.34],w:2200,local:true}],['back',{at:[0,.7,1,.3],w:2200,local:true}],['back',{inv:true}],['front',{at:[0,.6,1,.4],w:2000,local:true}]]){if(g.ok)break;await add(k,o,'Перечитываю сложные места…');g=good()}
     let r=g.r;
+    if(mem&&pics.back){if(whoIs({...r,sub:r.subset})===whoIs(mem)||r.code&&r.code.replace(/-/g,'')===(mem.code||'').replace(/-/g,'')&&col(r)===col(mem))r.evidence.push('Лицевая сторона совпала с картой из твоей коллекции.');
+      else if(!g.ok)r=known(mem,text);else r.check.push(`Лицевая сторона похожа на твою карту «${mem.player} № ${mem.code}». Проверь, что обе стороны от одной карты.`)}
+    if(r!==g.r||mem&&!pics.back){runSet=runsOf(col(r));const v=serialIn(text);runSet=null;if(v){r.serial=v;r.evidence.push('Прочитан тираж '+v+'.')}}
     if(!r.serial){runSet=runsOf(col(r));const D={only:'0123456789/'},L=[.5,.7,.5,.2],P=[[.5,.7,.5,.2],[0,.7,.5,.2],[.5,.8,.5,.2],[0,.8,.5,.2],[.5,.55,.5,.2],[.5,0,.5,.2],[0,0,.5,.2]],plan=[['extra',{w:1600}],['extra',{w:1600,inv:true}],['extra',{w:1200,cut:'light',...D}],['extra',{w:1200,cut:'dark',...D}],['front',{at:[0,.5,1,.5],w:2400,inv:true,...D}],
         ...P.map(at=>['front',{at,w:1200,cut:'light',...D}]),['front',{at:L,w:1200,cut:'dark',...D}],['front',{at:[0,.5,1,.5],w:2200,local:true,...D}],['back',{at:[0,0,1,.5],w:2400,...D}],['back',{at:[0,.5,1,.5],w:2400,...D}],...P.map(at=>['back',{at,w:1200,cut:'light',...D}])];
       const need=!runSet||runSet.size;let one=0;if(need)for(const [k,o] of plan){if(!pics[k])continue;say('Ищу тираж…');const v=serialIn(await read(pics[k].b,inBox(k,o)));if(v==='1/1'&&o.cut&&!one++)continue;if(v){r.serial=v;r.evidence.push('Прочитан тираж '+v+'.');break}}
       runSet=null}
+    if(pics.front&&window.CardMatch)try{r.fp=await CardMatch.print(pics.front.b,pics.front.box);r.fb=pics.front.box}catch{}
     r.text=text.replace(/\n\s*\n+/g,'\n').trim();r.sh=sh;r.thumb=await dataUrl(await shrink((pics.front||pics.back).b,PHOTO,.72));if(PHOTO>200&&pics.front&&pics.back)r.thumb2=await dataUrl(await shrink(pics.back.b,PHOTO,.72));
     cur=settle(r);busy=false;ready();say(`Готово за ${Math.round((Date.now()-t0)/1000)} с.`);show(true)}
   catch(e){console.error(e);runSet=null;busy=false;ready();say('Не получилось прочитать фото. Обнови страницу и попробуй ещё раз. Поиск по номеру ниже работает и без фото.')}};
 // другая коллекция: тот же текст разбираем заново
-$('colls').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=cur.colls[+b.dataset.i],o=cur,q=scan(o.text||'',o.sh||{}),r=c.id?decide(q,c.id):place(q,'',c.t);r.confidence.set='high';r.serial=r.serial||o.serial;r.text=o.text;r.sh=o.sh;r.thumb=o.thumb;r.thumb2=o.thumb2;r.savedId=o.savedId;r.at=o.at;r.mine=o.mine;r.colls=[];cur=settle(r);show()};
+$('colls').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=cur.colls[+b.dataset.i],o=cur,q=scan(o.text||'',o.sh||{}),r=c.id?decide(q,c.id):place(q,'',c.t);r.confidence.set='high';r.serial=r.serial||o.serial;r.text=o.text;r.sh=o.sh;r.thumb=o.thumb;r.thumb2=o.thumb2;r.fp=o.fp;r.fb=o.fb;r.savedId=o.savedId;r.at=o.at;r.mine=o.mine;r.colls=[];cur=settle(r);show()};
 // нажатие на фото: читаем участок крупно
 $('tap').onclick=async e=>{
   const im=e.target.closest('img');if(!im||busy||!cur)return;const k=im.dataset.t,b=im.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height,r=cur,s=$('tap-s'),id=col(r);busy=true;ready();s.textContent='Читаю этот участок…';
@@ -516,7 +533,7 @@ const pic=t=>/^data:image\/jpeg;base64,[\w+/=]+$/.test(t||'')?t:'';
 function draw(){
   cards.sort((a,b)=>b.at-a.at);$('copy').hidden=!cards.length;$('backup').hidden=false;$('m-find').hidden=cards.length<2;$('n-mine').textContent=cards.length||'';
   const cnt={};for(const c of cards)cnt[key(c)]=(cnt[key(c)]||0)+1;const dup=Object.values(cnt).reduce((t,n)=>t+n-1,0);
-  $('m-state').textContent=(cards.length?`Карт: ${cards.length}${dup?`, из них повторов: ${dup}`:''}. Нажми на карту, чтобы открыть её.`:'Здесь появятся карты, которые ты сохранишь после сканирования.')+(off?' Постоянное хранилище недоступно, список пропадёт после закрытия страницы.':'');
+  $('m-state').textContent=(cards.length?`Карт: ${cards.length}${dup?`, из них повторов: ${dup}`:''}. Сканер узнаёт их по лицевой стороне. Нажми на карту, чтобы открыть её.`:'Здесь появятся карты, которые ты сохранишь после сканирования.')+(off?' Постоянное хранилище недоступно, список пропадёт после закрытия страницы.':'');
   const f=$('m-f').value,sets=[...new Set(cards.map(setName).filter(Boolean))].sort();$('m-f').innerHTML='<option value="">Все коллекции</option>'+sets.map(x=>`<option>${esc(x)}</option>`).join('');$('m-f').value=sets.includes(f)?f:'';
   const q=$('m-q').value.trim().toLowerCase(),a=cards.filter(c=>(!$('m-f').value||setName(c)===$('m-f').value)&&(!q||[c.player,c.code,c.sub,c.parallel,c.serial,c.club].join(' ').toLowerCase().includes(q)||words(q).length&&words(q).every(w=>words(c.player).some(v=>v.startsWith(w)))));
   $('list').innerHTML=a.map(c=>`<div class="row">${pic(c.thumb)?`<img alt="" src="${pic(c.thumb)}">`:'<i></i>'}<div><b>${esc(c.player||'Без имени')}</b>${esc([c.code&&'№ '+c.code,c.sub].filter(Boolean).join(', '))}<br>${esc([c.parallel||'Параллель не выбрана',c.serial].filter(Boolean).join(', '))}<br><span style="color:var(--soft)">${esc(setName(c))}</span>${cnt[key(c)]>1?`<br><span class="dup">×${cnt[key(c)]}</span>`:''}</div><button class="open" data-open="${esc(c.id)}" aria-label="Открыть карту ${esc(c.player)}"></button><button class="del" data-del="${esc(c.id)}" aria-label="Удалить карту ${esc(c.player)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>`).join('')||(cards.length?'<p class="note">Ничего не нашлось.</p>':'')}
@@ -527,7 +544,7 @@ async function remove(c){if(db)await db.doc(path(c.id)).delete();gone=c;if(c.alb
 let undoFn=null;
 function toast(t,fn){$('undo').hidden=!fn;$('toast-t').textContent=t;undoFn=fn;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,8000)}
 $('save').onclick=async()=>{const r=cur,b=$('save');b.disabled=true;
-  const c={id:r.savedId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:r.at||Date.now(),player:r.player||'',club:r.club||'',set:r.set||'',season:r.season||'',coll:col(r),is_pl_2627:col(r)==='pl26',code:r.code||'',sub:(r.entry?r.entry.n:r.subset)||'',type:(r.entry?r.entry.t:r.type)||'',parallel:r.parallel||'',serial:r.serial||'',rookie:!!r.rookie,thumb:r.thumb||'',...(r.thumb2?{thumb2:r.thumb2}:{}),...(r.parallel===NONE&&albKey(r)?{alb:albKey(r)}:{})};
+  const c={id:r.savedId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:r.at||Date.now(),player:r.player||'',club:r.club||'',set:r.set||'',season:r.season||'',coll:col(r),is_pl_2627:col(r)==='pl26',code:r.code||'',sub:(r.entry?r.entry.n:r.subset)||'',type:(r.entry?r.entry.t:r.type)||'',parallel:r.parallel||'',serial:r.serial||'',rookie:!!r.rookie,thumb:r.thumb||'',...(r.thumb2?{thumb2:r.thumb2}:{}),...(r.fp?{fp:r.fp,fb:r.fb}:{}),...(r.parallel===NONE&&albKey(r)?{alb:albKey(r)}:{})};
   try{await store(c);r.savedId=c.id;r.at=c.at;r.dirty=false;bar()}catch{b.disabled=false;b.textContent='Не сохранилось, повторить'}};
 // не сохранять новую карту или удалить сохранённую
 $('drop').onclick=async()=>{const r=cur,m=r.mine;if(r.savedId){const c=cards.find(x=>x.id===r.savedId);$('drop').disabled=true;try{if(c)await remove(c)}catch{$('drop').disabled=false;$('drop').textContent='Не удалилось';return}}wipe();if(m)go2('mine')};
@@ -628,7 +645,7 @@ $('backup').onclick=async()=>{
 $('restore').onclick=()=>$('f-restore').click();
 $('f-restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(j?.app!=='card-scanner'||!Array.isArray(j.cards))throw 0;let n=0;const S=v=>typeof v==='string'?v.slice(0,300):'';
-    for(const c of j.cards){if(!c||!/^c[a-z0-9]{4,40}$/.test(c.id)||cards.some(x=>x.id===c.id))continue;const k={id:c.id,at:Number(c.at)||0,is_pl_2627:c.coll==='pl26',rookie:c.rookie===true,thumb:typeof c.thumb==='string'&&c.thumb.length<200000?c.thumb:'',...(typeof c.thumb2==='string'&&c.thumb2.length<200000?{thumb2:c.thumb2}:{})};for(const x of['player','club','set','season','coll','code','sub','type','parallel','serial'])k[x]=S(c[x]);if(typeof c.alb==='string'&&c.alb.length<60)k.alb=c.alb;await store(k);n++}
+    for(const c of j.cards){if(!c||!/^c[a-z0-9]{4,40}$/.test(c.id)||cards.some(x=>x.id===c.id))continue;const k={id:c.id,at:Number(c.at)||0,is_pl_2627:c.coll==='pl26',rookie:c.rookie===true,thumb:typeof c.thumb==='string'&&c.thumb.length<200000?c.thumb:'',...(typeof c.thumb2==='string'&&c.thumb2.length<200000?{thumb2:c.thumb2}:{})};for(const x of['player','club','set','season','coll','code','sub','type','parallel','serial'])k[x]=S(c[x]);if(typeof c.alb==='string'&&c.alb.length<60)k.alb=c.alb;if(typeof c.fp==='string'&&c.fp.length<30000&&/^[A-Za-z0-9+/=]{100,}$/.test(c.fp)&&Array.isArray(c.fb)&&c.fb.length===4&&c.fb.every(v=>typeof v==='number'&&v>=0&&v<=1)){k.fp=c.fp;k.fb=c.fb}await store(k);n++}
     let m=0;for(const id in j.albums||{}){if(!NAMES[id])continue;const a=j.albums[id],ok=new Set(sections(id).flatMap(x=>x.items.map(i=>i.k)));for(const k in a?.n||{}){const v=Math.floor(Number(a.n[k]));if(ok.has(k)&&v>0&&v<100&&v>count(id,k)){data(id).n[k]=v;m++}}for(const x of sections(id))if(typeof a?.skip?.[x.label]==='boolean')data(id).skip[x.label]=a.skip[x.label];saveAlb(id)}album();
     note(n||m?`Добавлено из копии: ${n}. Отметок в альбоме: ${m}.`:'В копии нет ничего нового.')}catch{note('Это не файл копии сканера.')}};
 // ---------- работа без интернета ----------
