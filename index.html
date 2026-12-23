@@ -348,7 +348,7 @@ async function cardBox(b){
   if(w*H<.12||w*H>.9||r<.5||r>2)return[0,0,1,1];
   const X=Math.max(0,x0/W-.015),Z=Math.max(0,y0/h-.015);return[X,Z,Math.min(1-X,w+.03),Math.min(1-Z,H+.03)]}
 // участок фото: серый, растянутый контраст, нужный размер; at = [x,y,w,h] в долях
-async function prep(b,{at=[0,0,1,1],w=1900,rot=0,inv=false,cut='',local=false}={}){
+async function prep(b,{at=[0,0,1,1],w=1900,rot=0,inv=false,cut='',local=false,frame=false}={}){
   const im=await createImageBitmap(b),sx=at[0]*im.width,sy=at[1]*im.height,sw=at[2]*im.width,sh=at[3]*im.height,k=w/(rot%180?sh:sw),dw=Math.round(sw*k),dh=Math.round(sh*k),c=document.createElement('canvas');
   c.width=rot%180?dh:dw;c.height=rot%180?dw:dh;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.translate(c.width/2,c.height/2);g.rotate(rot*Math.PI/180);g.drawImage(im,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh);im.close();
   const d=g.getImageData(0,0,c.width,c.height),a=d.data,H=new Uint32Array(256);
@@ -359,13 +359,19 @@ async function prep(b,{at=[0,0,1,1],w=1900,rot=0,inv=false,cut='',local=false}={
     const W=c.width,h=c.height,I=new Float64Array((W+1)*(h+1)),R=Math.round(Math.max(W,h)/45),o=new Uint8Array(W*h);for(let y=0;y<h;y++){let t=0;for(let x=0;x<W;x++){t+=a[(y*W+x)*4];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+t}}
     for(let y=0;y<h;y++){const y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0));o[y*W+x]=Math.max(0,Math.min(255,200+(a[(y*W+x)*4]-m)*3))}}
     for(let i=0;i<o.length;i++)a[i*4]=a[i*4+1]=a[i*4+2]=o[i]}
+  if(frame){ // номер часто обведён рамкой, и распознаватель принимает её за картинку: стираем рамки, оставляем только знаки
+    const W=c.width,h=c.height,N=W*h,lab=new Int32Array(N),st=new Int32Array(N),B=[null];for(let i=0;i<N;i++)if(a[i*4]<130&&!lab[i]){const id=B.length,b={x0:W,y0:h,x1:0,y1:0,n:0};B.push(b);let q=0;st[q++]=i;lab[i]=id;
+      while(q){const j=st[--q],x=j%W,y=(j/W)|0;b.n++;if(x<b.x0)b.x0=x;if(x>b.x1)b.x1=x;if(y<b.y0)b.y0=y;if(y>b.y1)b.y1=y;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const X=x+dx,Y=y+dy,z=Y*W+X;if(X>=0&&Y>=0&&X<W&&Y<h&&!lab[z]&&a[z*4]<130){lab[z]=id;st[q++]=z}}}}
+    const big=B.filter(b=>b&&b.y1-b.y0>h*.04);
+    for(const b of B)if(b){const w=b.x1-b.x0+1,H=b.y1-b.y0+1;b.kill=b.n<12||H>h*.6||w>W*.6||H<h*.03&&w>H*6||b.n<w*H*.5&&big.some(o=>o!==b&&o.x0>b.x0&&o.x1<b.x1&&o.y0>b.y0&&o.y1<b.y1&&o.y1-o.y0>H*.35)}
+    for(let i=0;i<N;i++){const v=lab[i]&&!B[lab[i]].kill?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=v}}
   if(cut){ // блёстки: сглаживаем и оставляем только самое светлое (или самое тёмное)
     const W=c.width,h=c.height;let p=new Float32Array(W*h),q=new Float32Array(W*h);for(let i=0;i<p.length;i++)p[i]=a[i*4];
     for(let n=0;n<2;n++){for(const [dx,dy] of[[1,0],[0,1]]){const s=dx?1:W;for(let y=0;y<h;y++)for(let x=0;x<W;x++){const i=y*W+x,e=dx?x>1&&x<W-2:y>1&&y<h-2;q[i]=e?(p[i-2*s]+p[i-s]+p[i]+p[i+s]+p[i+2*s])/5:p[i]}[p,q]=[q,p]}}
     for(let i=0;i<p.length;i++){const v=(cut==='light'?p[i]>185:p[i]<75)?0:255;a[i*4]=a[i*4+1]=a[i*4+2]=v}}
   g.putImageData(d,0,0);return c}
 const inBox=(k,o={})=>{const b=pics[k].box,a=o.at||[0,0,1,1];return{...o,at:[b[0]+a[0]*b[2],b[1]+a[1]*b[3],a[2]*b[2],a[3]*b[3]]}};
-async function read(b,o={}){const w=await engine();await w.setParameters({tessedit_pageseg_mode:o.psm||'11',tessedit_char_whitelist:o.only||'',user_defined_dpi:'300'});const d=(await w.recognize(await prep(b,o))).data;if(o.full)return d;return d.text||''}
+async function read(b,o={}){const w=await engine();await w.setParameters({tessedit_pageseg_mode:o.psm||'11',tessedit_char_whitelist:o.only||'',user_defined_dpi:'300'});const c=await prep(b,o),d=(await w.recognize(c)).data;if(o.full){d.cw=c.width;d.ch=c.height;return d}return d.text||''}
 // ---------- какая коллекция ----------
 const RUNS=new Set([...BASE,...WBASE,...WINS,...WMOJO,...SETS.flatMap(x=>x.par),...Object.values(COL).flatMap(c=>c.sets.flatMap(e=>e.par))].map(p=>p.r).filter(Boolean));
 const runsOf=id=>id==='pl26'?new Set([...BASE,...SETS.flatMap(x=>x.par)].map(p=>p.r).filter(Boolean)):PLAIN(id)?new Set(PLAIN(id).flatMap(e=>e.par).map(p=>p.r).filter(Boolean)):null;
@@ -385,14 +391,51 @@ function codesIn(T,id){
     if(e.c)for(const m of T.matchAll(new RegExp('(?<![A-Z0-9])'+e.p+'([ .\\-]{0,2})0?([0-9OIL]{1,2})(?![0-9A-Z\\/])','g'))){const n=+m[2].replace(/O/g,'0').replace(/[IL]/g,'1');if(n>=1&&n<=e.c&&(e.p.length>1||m[1].includes('-'))&&!(/^(OF|AS|IN|AT|TO|ME|MR|MS|TD|GO|AV)$/.test(e.p)&&!m[1].includes('-')&&m[1]!==''))num.push(e.p+'-'+n);else if(n>=1&&n<=e.c&&/^(OF|MS|TD|GO|AV)$/.test(e.p))num.push(e.p+'-'+n+'?')}
     else for(const m of T.matchAll(new RegExp('(?<![A-Z0-9])'+e.p+' ?- ?([A-Z]{2,5})(?![A-Z0-9])','g')))auto.push(e.p+'-'+m[1])}
   return{num:[...new Set(num)],auto:[...new Set(auto)]}}
+// строки с местом на карте: x, y, h в ширинах карты; prose — рассказ об игроке, оттуда нельзя брать ни имя, ни номер
+const LEGAL=/topps|panini|licen[sc]|trademark|rights|reserved|official|copyright|©|®|™/i;
+const prose=t=>{const a=t.split(/\s+/).filter(w=>/\p{L}{2}/u.test(w)),lo=a.filter(w=>/^[^\p{L}]*\p{Ll}/u.test(w)).length;return!LEGAL.test(t)&&(a.length>=3&&lo>=a.length*.45||a.length>0&&lo===a.length&&/[.,]$|\s/.test(t.trim()))};
+function linesOf(d,{at=[0,0,1,1],side='back',pass=0}={}){
+  const k=at[2]/d.cw,R=d.ch/d.cw*at[2]/at[3],put=b=>({x:at[0]+b.x0*k,x1:at[0]+b.x1*k,y:at[1]*R+(b.y0+b.y1)/2*k,h:(b.y1-b.y0)*k});
+  return(d.lines||[]).map(l=>({t:l.text.trim(),c:l.confidence,...put(l.bbox),R,side,pass,w:(l.words||[]).map(w=>({t:w.text.trim(),c:w.confidence,...put(w.bbox)}))})).filter(l=>l.t&&l.c>25).map(l=>({...l,prose:prose(l.t)}))}
+// номер карты: число, которое стоит отдельно, а не в статистике, дате, росте или рассказе
+const STAT=/^(ht|height|wt|weight|born|dob|age|cm|kg|lbs|apps?|games?|gp|mins?|minutes|goals?|assists?|ast|caps|season|totals?|career|saves|sheets|clean|yellow|red|cards?|shots?|passes|tackles|power|rating|attack|defen[cs]e|control)$/i;
+function numbersIn(L){
+  const out={},back=L.filter(l=>l.side==='back');if(!back.length)return[];
+  const good=back.flatMap(l=>l.w.filter(w=>w.c>65&&w.t.length>2)),X0=Math.min(...good.map(w=>w.x)),X1=Math.max(...good.map(w=>w.x1)),Y0=Math.min(...good.map(w=>w.y)),Y1=Math.max(...good.map(w=>w.y)),hs=good.map(w=>w.h).sort((a,b)=>a-b),mid=hs[hs.length>>1]||.03;
+  const table=back.filter(l=>l.w.some(w=>/^(19|20)\d\d([-–\/]\d\d(\d\d)?)?$/.test(w.t))&&!/\p{L}{3}/u.test(l.t)||l.w.filter(w=>STAT.test(w.t.replace(/[^a-z]/gi,''))).length>0),T0=Math.min(...table.map(l=>l.y-l.h)),T1=Math.max(...table.map(l=>l.y+l.h*1.2));
+  for(const l of back)for(const w of l.w){
+    const m=w.t.match(/^[^\p{L}\d]*(\d{1,3})[^\p{L}\d]*$/u);if(!m||w.c<35||/[%'"’”°+:,/.-]\d|\d[%'"’”°+:/,-]/.test(w.t)||+m[1]<1||w.h<mid*.75)continue;
+    const n=+m[1],row=back.filter(o=>o.pass===l.pass).flatMap(o=>o.w.map(v=>({...v,p:o.prose}))).filter(v=>!(v.x===w.x&&v.y===w.y)&&Math.abs(v.y-w.y)<Math.max(v.h,w.h)*.6+.035*Math.abs(v.x-w.x)&&/[\p{L}\d]/u.test(v.t)),side=row.filter(v=>Math.abs(v.x>w.x?v.x-w.x1:w.x-v.x1)<w.h*2);
+    const tag=side.some(v=>/^(no|nr|card|№|#)\W*$/i.test(v.t)&&v.x<w.x)||/^[#№]/.test(w.t);
+    if(!tag&&(l.prose||side.some(v=>v.p)||row.some(v=>/\d/.test(v.t)&&!/[\p{L}]/u.test(v.t))||row.some(v=>STAT.test(v.t.replace(/[^a-z]/gi,'')))||side.length>1&&row.length>3))continue;
+    if(!tag&&T1>T0&&T1-T0<.8&&w.y>T0&&w.y<T1)continue;
+    const top=w.y<Y0+(Y1-Y0)*.22,low=w.y>Y0+(Y1-Y0)*.85,edge=w.x<X0+(X1-X0)*.22||w.x1>X1-(X1-X0)*.22;
+    const v=(tag?3:0)+(top?2:low?1:0)+(edge?1:0)+(w.h>mid*1.15?1:0)+(w.c>80?1:0)+(row.length?0:.5),e=out[n]??={n,v:0,pass:new Set};e.v=Math.max(e.v,v);e.pos||=!!(tag||top||low);e.pass.add(l.pass)}
+  return Object.values(out).map(e=>({n:e.n,v:e.v+Math.min(2,e.pass.size-1)*1.5,seen:e.pass.size,pos:e.pos})).filter(e=>e.v>=2).sort((a,b)=>b.v-a.v)}
+// имя: только из заголовков; фамилия без имени годится, если рядом нет другого имени
+const FILL=/^(rookie|card|rc|future|stars?|forward|midfielder|defender|goalkeeper|attacker|fw|mf|df|gk|fc|cf|the|and)$/;
+function namesIn(L){
+  const T=L.filter(l=>!l.prose&&l.c>40),win=[];
+  for(const l of T){const w=words(l.t);if(!w.length||w.length>6||LEGAL.test(l.t))continue;win.push({w,h:l.h});
+    if(w.length<3)for(const o of T){const v=words(o.t);if(o!==l&&o.pass===l.pass&&v.length&&v.length<3&&o.y>l.y&&o.y-l.y<(o.h+l.h)*1.1&&Math.abs(o.x-l.x)<.35&&!LEGAL.test(o.t))win.push({w:[...w,...v],h:Math.min(l.h,o.h),two:1})}}
+  const nm={},ht={};
+  for(const n of new Set([...ALL.map(c=>c.n),...MORE])){const a=words(n),last=a.at(-1);let s=0,h=0;if(!a.length)continue;
+    for(const x of win){const rest=x.w.filter(v=>!a.some(y=>near(v,y))&&!FILL.test(v)),full=a.every(y=>x.w.some(v=>near(v,y)));let v=0;
+      if(full&&a.length>1)v=3;else if(!x.two&&!rest.length&&x.w.some(v=>near(v,last))&&last.length>2)v=a.length>1?2:2.5;
+      if(v>s||v===s&&x.h>h){s=v;h=x.h}}
+    nm[n]=s;ht[n]=h}
+  return{nm,ht}}
 const signed=T=>/AUTOGRAPH|SIGNED|RELIC|AUTHENTIC|SIGNATURE/.test(T);
 function scan(text,extra={}){
-  const T=text.toUpperCase().replace(/[–—_]/g,'-'),ws=[...new Set(words(text))],nums=new Set((T.match(/(?<![\d\/.:,])\d{1,3}(?![\d\/.:,%])/g)||[]).map(Number));
-  const nm={};for(const n of new Set([...ALL.map(c=>c.n),...MORE])){const w=words(n),l=w.at(-1);nm[n]=w.length&&has(ws,n)?(w.length>1?3:l.length>4&&ws.includes(l)?2.5:1.2):w.length>1&&l.length>4&&ws.some(y=>near(l,y))?2:0}
+  const L=extra.lines||[],title=L.length?L.filter(l=>!l.prose).map(l=>l.t).join('\n'):text;
+  const T=title.toUpperCase().replace(/[–—_]/g,'-'),ws=[...new Set(words(title))],cand=numbersIn(L),nums=new Set(L.length?cand.map(x=>x.n):(T.match(/(?<![\d\/.:,])\d{1,3}(?![\d\/.:,%])/g)||[]).map(Number));
+  let nm={},ht={};if(L.length)({nm,ht}=namesIn(L));else for(const n of new Set([...ALL.map(c=>c.n),...MORE])){const w=words(n),l=w.at(-1);nm[n]=w.length&&has(ws,n)?(w.length>1?3:l.length>4&&ws.includes(l)?2.5:1.2):w.length>1&&l.length>4&&ws.some(y=>near(l,y))?2:0}
   const pr=PROD.filter(x=>x==='attax'?/ATTAX/.test(T):x==='donruss'?ws.some(w=>near(w,'donruss')||w==='optic'):ws.some(w=>near(w,x))),cp=Object.keys(COMPS).filter(k=>COMPS[k].test(T));
   const maker={topps:ws.some(w=>near(w,'topps')),panini:ws.some(w=>near(w,'panini'))||pr.includes('prizm')||pr.includes('donruss')};
-  const top=Object.entries(nm).sort((a,b)=>b[1]-a[1])[0];
-  return{text,T,ws,nums,nm,pr,cp,maker,player:top&&top[1]>=1.2?top[0]:'',years:[...new Set(T.match(/20[12]\d/g)||[])],tall:extra.tall||[],big:extra.big||''}}
+  const best=Object.entries(nm).filter(x=>x[1]>=1.2).sort((a,b)=>b[1]-a[1]||(ht[b[0]]||0)-(ht[a[0]]||0)||b[0].length-a[0].length),top=best[0],two=L.length&&top&&top[1]<2.5&&best.filter(x=>x[1]===top[1]).length>1;
+  // год коллекции берём из названия, а не из таблицы сезонов
+  const seas=[...new Set(L.filter(l=>!l.prose&&words(l.t).length>1).flatMap(l=>[...l.t.matchAll(/(?<!\d)20(\d\d)\s?[\/–-]\s?(\d\d)(?!\d)/g)].filter(m=>+m[2]===+m[1]+1).map(m=>`20${m[1]}/${m[2]}`)))];
+  return{text,T,ws,nums,nm,pr,cp,maker,cand,seas,flag:/FLAGSHIP/.test(T),two,player:top&&!two?top[0]:'',years:[...new Set(T.match(/20[12]\d/g)||[])],big:extra.big||''}}
 const insertSeen=(q,id)=>(id==='pl26'?SETS.filter(e=>e.c):PLAIN(id)||[]).filter(e=>!/^(Base|Variations|Signatures|Autographs|Relics|Limited Edition|Team|FIFA World Cup|Match Attax|Platinum|Optic|Infinity)\b/.test(e.n)&&words(e.n).join('').length>4&&(e.n.match(/\d{4}/g)||[]).every(d=>q.T.includes(d))&&has(q.ws,e.n.replace(/\d/g,''))).sort((a,b)=>b.n.length-a.n.length)[0];
 function rank(q){
   const out=[];
@@ -405,29 +448,36 @@ function rank(q){
     const k=codesIn(q.T,id),ins=insertSeen(q,id);if(ins)s+=2;
     if(k.num.some(x=>!x.endsWith('?')))s+=1.5;else if(k.auto.length&&signed(q.T))s+=1.5;
     if(id==='pl26'){const good=ALL.some(x=>q.nm[x.n]&&(k.num.includes(x.code)||/^\d/.test(x.code)&&q.nums.has(+x.code)));if(good){s+=4;ev=1}else if(q.player&&!k.auto.length)s-=2}
-    if(c.season&&q.T.includes(c.season.replace('/','-')))s+=1;
+    const cs=id==='pl26'?'2026/27':c.season||'';if(q.seas.length&&/\//.test(cs))s+=q.seas.includes(cs)?3:-3;else if(c.season&&q.T.includes(c.season.replace('/','-')))s+=1;if(q.flag)s+=id==='pl26'?2.5:id==='tpl25'?1:-1;
     if(id==='ax27'&&!q.cp.includes('365')&&q.cp.includes('wc'))s-=2;
     out.push({id,s,ev})}
   for(const [t,m,comp,key,season] of window.CATALOG||[]){if(!key)continue;const kw=key.split(' ');if(!kw.every(w=>q.ws.some(x=>near(x,w))))continue;if(comp&&!q.cp.includes(comp))continue;
     const mk=m==='t'?'topps':'panini';if(!q.maker[mk])continue;const y=season.slice(0,4),hit=season&&(q.T.includes(season)||q.T.includes(season.replace('/','-'))),own=PROD.includes(kw[0])&&kw.length===1||key==='match attax',ty=season?'':(t.match(/20\d\d$/)||[''])[0];
-    out.push({id:'',t,s:(own?5:7)+kw.length+(comp?3:0)+2+(hit?1.5:own?-1.5:0)-(season&&!hit&&q.years.length&&!q.years.some(v=>Math.abs(v-+y)<=1)?2:0)-(ty&&q.years.length&&!q.years.some(v=>Math.abs(v-+ty)<=1)?3:0),ev:1})}
+    out.push({id:'',t,s:(own?5:7)+kw.length+(comp?3:0)+2+(hit?1.5:own?-1.5:0)-(season&&q.seas.length&&!q.seas.includes(season)?5:0)-(season&&!hit&&q.years.length&&!q.years.some(v=>Math.abs(v-+y)<=1)?2:0)-(ty&&q.years.length&&!q.years.some(v=>Math.abs(v-+ty)<=1)?3:0),ev:1})}
   return out.sort((a,b)=>b.s-a.s)}
 // ---------- карта внутри коллекции ----------
 function place(q,id,title){
   const r={player:q.player,club:'',set:title||'',season:'',coll:id,code:'',subset:'',type:'',parallel:'',serial:'',rookie:/ROOKIE|\bRC\b/.test(q.T),confidence:{set:'high',type:'medium',parallel:'medium'},evidence:[],check:[],alternatives:[],choices:[],text:q.text},ev=r.evidence,k=id?codesIn(q.T,id):{num:[],auto:[]},ins=id?insertSeen(q,id):null,auto=signed(q.T)&&k.auto[0]||'';
   runSet=runsOf(id);r.serial=serialIn(q.text);runSet=null;
+  const sure=x=>x?.pos&&(x.seen>1&&x.v>=4||x.v>=5.5),ask=t=>{r.unsure=true;r.check.push(t)};
   if(id==='pl26'){
     if(auto){r.code=auto;ev.push('Прочитан номер автографа или реликвии '+auto+'.')}
     else if(k.num.some(x=>!x.endsWith('?')&&!ALL.some(c=>c.code===x))){r.code=k.num.find(x=>!x.endsWith('?')&&!ALL.some(c=>c.code===x));ev.push('Прочитан номер '+r.code+'.')}
     else{const fs=has(q.ws,'Future Stars'),cd=ALL.map(c=>{const base=/^\d/.test(c.code),nm=q.nm[c.n],code=k.num.includes(c.code)||nm>0&&k.num.includes(c.code+'?'),num=base&&q.nums.has(+c.code);return{...c,nm,hit:code||num&&nm,score:nm+(code?(nm?5:2.5):0)+(num&&nm?1.5:0)+(!base&&ins?.p===c.code.split('-')[0]?3:0)+(base&&nm?.5:0)+(base&&+c.code<=20&&fs&&nm?2:0)}}).filter(c=>c.nm||c.hit).sort((a,b)=>b.score-a.score),t=cd[0];
-      if(t){r.code=t.code;r.player=t.n;if(t.hit)ev.push('Прочитан номер '+t.code+'.');const gap=t.score-(cd[1]?.score||0);
-        if(!(t.nm&&(t.code.includes('-')&&t.hit&&gap>=.5||t.hit&&gap>=1||gap>=1.5))){r.choices=cd.filter(c=>c.n===t.n||c.score>=t.score-1.5).slice(0,12).map(c=>({code:c.code,n:c.n}));if(r.choices.length<2)r.choices=[];r.unsure=true;r.check.push('Номер прочитан не полностью, сравни его с оборотом.')}}}
+      if(t){if(t.hit){r.code=t.code;r.player=t.nm?t.n:'';ev.push('Прочитан номер '+t.code+'.')}const gap=t.score-(cd[1]?.score||0);
+        if(!(t.nm&&(t.code.includes('-')&&t.hit&&gap>=.5||t.hit&&gap>=1||gap>=1.5))){r.choices=cd.filter(c=>c.n===t.n||c.score>=t.score-1.5).slice(0,12).map(c=>({code:c.code,n:c.n}));if(t.hit&&r.choices.length<2)r.choices=[];ask(t.hit?'Номер прочитан не полностью, сравни его с оборотом.':'Номер на обороте не прочитан. Посмотри на карту и выбери его сверху.')}
+        else if(!t.hit){r.choices=cd.filter(c=>c.n===t.n).slice(0,12).map(c=>({code:c.code,n:c.n}));ask('Номер на обороте не прочитан. Посмотри на карту и выбери его сверху.')}}
+      if(!t?.hit&&sure(q.cand[0])&&(!t||!t.nm)){r.code=String(q.cand[0].n);r.choices=[];r.unsure=false;ev.push('Прочитан номер '+r.code+'.');if(!q.player)r.check.push('Имя взято из чек-листа по номеру, сверь его с картой.')}
+      else if(!t)ask('Номер на обороте не прочитан. Впиши его вручную.')}
   }else{
     const c1=k.num.find(x=>!x.endsWith('?'))||(ins?.p&&k.num.find(x=>x.startsWith(ins.p+'-'))||'').replace('?','')||auto;
     if(c1&&!(ins&&!ins.p)){r.code=c1;ev.push('Прочитан номер '+c1+'.')}
-    else{const n=q.tall.find(x=>!COL[id]||!ins||x<=(ins.c||999));if(n){r.code=String(n);ev.push('Похоже на номер '+n+'.');r.check.push('Сверь номер с оборотом: он найден по размеру цифр.')}}
-    if(PLAIN(id)){const e=byCode(id,r.code)||ins||byNum(id,r.code)||PLAIN(id).find(e=>/^Base/.test(e.n));if(e){r.subset=label(e);if(ins&&e.n===ins.n)ev.push('Прочитано название подсерии: '+ins.n+'.');else if(!byCode(id,r.code)&&!byNum(id,r.code)){r.confidence.type='low';r.check.push('Если на карте есть название вставки, выбери подсерию ниже.')}}}
-    if(!r.player&&q.big){r.player=q.big;r.check.push('Имя взято из самой крупной надписи, проверь его.')}}
+    else{const max=ins?ins.c:Math.max(0,...(PLAIN(id)||[]).filter(e=>e.lo||/^Base/.test(e.n)).map(e=>e.c||0)),a=q.cand.filter(x=>!max||x.n<=max),x=a[0];
+      if(sure(x)&&x.v-(a[1]?.v||0)>=1){r.code=String(x.n);ev.push('Прочитан номер '+x.n+'.')}
+      else{r.choices=a.slice(0,4).map(x=>({code:String(x.n),n:q.player||q.big||''}));ask(a.length?'Номер прочитан неуверенно. Посмотри на оборот и выбери его сверху.':'Номер на обороте не прочитан. Впиши его вручную.')}}
+    if(PLAIN(id)){const e=byCode(id,r.code)||ins||byNum(id,r.code)||(r.code?PLAIN(id).find(e=>/^Base/.test(e.n)):null);if(e){r.subset=label(e);if(ins&&e.n===ins.n)ev.push('Прочитано название подсерии: '+ins.n+'.');else if(!byCode(id,r.code)&&!byNum(id,r.code)){r.confidence.type='low';r.check.push('Если на карте есть название вставки, выбери подсерию ниже.')}}}
+  }
+  {if(!r.player&&q.big){r.player=q.big;r.check.push('Имя взято из самой крупной надписи, проверь его.')}}
   if(r.player&&!r.check.some(c=>/^Имя взято/.test(c)))ev.unshift('Прочитано имя: '+r.player+'.');
   if(r.serial)ev.push('Прочитан тираж '+r.serial+'.');
   return r}
@@ -441,11 +491,10 @@ function decide(q,forced){
 const settle=r=>{ // без тиража и без ненумерованных вариантов остаётся обычная версия
   const e=ent(r);if(e&&!r.serial&&!r.parallel&&!e.par.some(p=>!p.r)){r.parallel=NONE;if(e.par.length)r.check.push('Тираж не найден, поэтому карта считается обычной. Если он есть, нажми на него на фото.')}
   const h=r.confidence.set;check(r);r.sure.set=h;if(r.unsure&&r.sure.type==='high')r.sure.type='medium';return r};
-// самые высокие цифры и самая крупная надпись
+// самая крупная надпись, похожая на имя
 function shapes(d){
-  const W=(d?.words||[]).map(w=>({t:w.text.trim(),h:w.bbox.y1-w.bbox.y0,c:w.confidence})),L=(d?.lines||[]).map(l=>({t:l.text.trim(),h:l.bbox.y1-l.bbox.y0,c:l.confidence}));
-  return{tall:[...new Set(W.filter(w=>/^#?\d{1,3}$/.test(w.t)&&w.c>55).sort((a,b)=>b.h-a.h).map(w=>+w.t.replace('#','')).filter(n=>n>0))].slice(0,4),
-    big:L.filter(l=>l.c>60&&/^[\p{L}.' -]{5,28}$/u.test(l.t)&&words(l.t).some(w=>w.length>3)&&!/topps|panini|prizm|league|chrome|merlin|finest|select|donruss|world|cup|rookie|future|star|united|city|madrid|fifa|uefa|club|attax|adrenalyn|midfield|defend|forward|goalkeep/i.test(l.t)).sort((a,b)=>b.h-a.h)[0]?.t||''}}
+  const L=(d?.lines||[]).map(l=>({t:l.text.trim(),h:l.bbox.y1-l.bbox.y0,c:l.confidence}));
+  return{big:L.filter(l=>l.c>60&&!prose(l.t)&&/^[\p{L}.' -]{5,28}$/u.test(l.t)&&words(l.t).some(w=>w.length>3)&&!/topps|panini|prizm|league|chrome|merlin|finest|select|donruss|world|cup|rookie|future|star|united|city|madrid|fifa|uefa|club|attax|adrenalyn|midfield|defend|forward|goalkeep/i.test(l.t)).sort((a,b)=>b.h-a.h)[0]?.t||''}}
 // ---------- память: узнаём сохранённые карты по лицевой стороне ----------
 const whoIs=c=>col(c)+'|'+(c.code||'').toUpperCase().replace(/[\s-]/g,'')+'|'+(col(c)==='pl26'?'':flat(sub(c)))+'|'+(c.code?'':flat(c.player));
 async function recall(){
@@ -462,23 +511,29 @@ $('go').onclick=async()=>{
   try{
     if(cards.length&&pics.front)say('Сверяю с твоими картами…');let mem=await recall().catch(e=>{console.warn(e);return null});if(mem&&forced&&forced!==col(mem))mem=null;
     say('Загружаю распознаватель. Это нужно один раз.');await engine();
-    let text='',sh={tall:[],big:''},clear=0;
-    const add=async(k,o,m)=>{if(!pics[k])return;say(m);const d=await read(pics[k].b,{...inBox(k,o),full:true});text+='\n'+(d.text||'');const z=shapes(d);clear=(d.words||[]).filter(w=>w.confidence>70&&/^[\p{L}]{4,}/u.test(w.text)).length;if(k==='back')sh.tall=[...new Set([...sh.tall,...z.tall])];if(k==='front'&&!sh.big||!pics.front)sh.big=sh.big||z.big};
+    let text='',sh={lines:[],big:''},clear=0,pass=0,turn=0;
+    // участок в прямой карте -> участок на фото, если оборот снят боком
+    const spin=([u,v,w,h])=>turn===90?[v,1-u-w,h,w]:turn===180?[1-u-w,1-v-h,w,h]:turn===270?[1-v-h,u,h,w]:[u,v,w,h];
+    const add=async(k,o,m)=>{if(!pics[k])return;say(m);if(k==='back'&&o.rot!=null)turn=o.rot;const up=o.at||[0,0,1,1],d=await read(pics[k].b,{...inBox(k,k==='back'?{...o,rot:turn,at:spin(up)}:o),full:true});text+='\n'+(d.text||'');const z=shapes(d);sh.lines=[...sh.lines,...linesOf(d,{at:up,side:k,pass:++pass})];clear=(d.words||[]).filter(w=>w.confidence>70&&/^[\p{L}]{4,}/u.test(w.text)).length;sh.big=sh.big||(o.at?'':z.big)};
     await add('back',{},'Читаю оборот…');const upright=clear;await add('front',{w:1500},'Читаю лицевую сторону…');
     const good=()=>{const q=scan(text,sh),r=decide(q,forced);return{q,r,ok:r.code&&q.player&&!r.unsure&&!r.colls?.length}};
     let g=good();if(mem&&!pics.back)g={q:g.q,r:known(mem,text),ok:true};
-    if(!g.ok&&pics.back&&upright<5){const keep=text,ks=sh;let best=null;for(const rot of[90,270,180]){text=keep;sh={...ks,tall:[]};await add('back',{rot},'Пробую повернуть оборот…');if(clear>upright+2&&(!best||clear>best.n))best={n:clear,text,sh};if(clear>12)break}text=best?best.text:keep;sh=best?best.sh:ks;g=good()}
+    if(!g.ok&&pics.back&&upright<5){const keep=text,ks=sh;let best=null;for(const rot of[90,270,180]){text=keep;sh={...ks,lines:ks.lines.filter(l=>l.side!=='back')};await add('back',{rot},'Пробую повернуть оборот…');if(clear>upright+2&&(!best||clear>best.n))best={n:clear,text,sh,turn};if(clear>12)break}text=best?best.text:keep;sh=best?best.sh:ks;turn=best?best.turn:0;g=good()}
+    // номер часто мелкий и стоит в углу: читаем края крупно
+    const Z=[[.5,0,.5,.2],[0,0,.5,.2],[0,.8,.5,.2],[.5,.8,.5,.2]];
+    if(pics.back)for(const o of[...[false,true].flatMap(inv=>Z.map(at=>({at,w:1000,inv,local:true,frame:true}))),...[false,true].flatMap(inv=>Z.slice(0,2).map(at=>({at,w:1000,inv,local:true,frame:true,psm:'6'}))),...Z.map(at=>({at,w:1100}))]){if(g.ok||g.r.code&&!g.r.unsure)break;await add('back',o,'Ищу номер на обороте…');g=good()}
     for(const [k,o] of[['back',{local:true}],['front',{local:true,w:1700}],['back',{at:[0,0,1,.34],w:2200,local:true}],['back',{at:[0,.7,1,.3],w:2200,local:true}],['back',{inv:true}],['front',{at:[0,.6,1,.4],w:2000,local:true}]]){if(g.ok)break;await add(k,o,'Перечитываю сложные места…');g=good()}
     let r=g.r;
     if(mem&&pics.back){if(whoIs({...r,sub:r.subset})===whoIs(mem)||r.code&&r.code.replace(/-/g,'')===(mem.code||'').replace(/-/g,'')&&col(r)===col(mem))r.evidence.push('Лицевая сторона совпала с картой из твоей коллекции.');
-      else if(!g.ok)r=known(mem,text);else r.check.push(`Лицевая сторона похожа на твою карту «${mem.player} № ${mem.code}». Проверь, что обе стороны от одной карты.`)}
+      else if(!r.code&&(!r.player||same(r.player,mem.player))&&mem.code){r.choices=[{code:mem.code,n:mem.player,coll:col(mem),sub:sub(mem)},...(r.choices||[]).filter(c=>c.code!==mem.code)];r.unsure=true;r.check.push(`Лицевая сторона похожа на твою карту «${mem.player} № ${mem.code}», но оборот не прочитался. Если номер тот же, выбери его сверху.`)}
+      else r.check.push(`Лицевая сторона похожа на твою карту «${mem.player} № ${mem.code}». Проверь, что обе стороны от одной карты.`)}
     if(r!==g.r||mem&&!pics.back){runSet=runsOf(col(r));const v=serialIn(text);runSet=null;if(v){r.serial=v;r.evidence.push('Прочитан тираж '+v+'.')}}
     if(!r.serial){runSet=runsOf(col(r));const D={only:'0123456789/'},L=[.5,.7,.5,.2],P=[[.5,.7,.5,.2],[0,.7,.5,.2],[.5,.8,.5,.2],[0,.8,.5,.2],[.5,.55,.5,.2],[.5,0,.5,.2],[0,0,.5,.2]],plan=[['extra',{w:1600}],['extra',{w:1600,inv:true}],['extra',{w:1200,cut:'light',...D}],['extra',{w:1200,cut:'dark',...D}],['front',{at:[0,.5,1,.5],w:2400,inv:true,...D}],
         ...P.map(at=>['front',{at,w:1200,cut:'light',...D}]),['front',{at:L,w:1200,cut:'dark',...D}],['front',{at:[0,.5,1,.5],w:2200,local:true,...D}],['back',{at:[0,0,1,.5],w:2400,...D}],['back',{at:[0,.5,1,.5],w:2400,...D}],...P.map(at=>['back',{at,w:1200,cut:'light',...D}])];
-      const need=!runSet||runSet.size;let one=0;if(need)for(const [k,o] of plan){if(!pics[k])continue;say('Ищу тираж…');const v=serialIn(await read(pics[k].b,inBox(k,o)));if(v==='1/1'&&o.cut&&!one++)continue;if(v){r.serial=v;r.evidence.push('Прочитан тираж '+v+'.');break}}
-      runSet=null}
+      const need=!runSet||runSet.size;const got={};if(need)for(const [k,o] of plan){if(!pics[k])continue;say('Ищу тираж…');const d=await read(pics[k].b,{...inBox(k,o),full:true}),v=serialIn(d.text||''),clean=v&&(d.words||[]).some(w=>w.confidence>=88&&w.text.trim()===v);if(!v||!clean&&(got[v]=(got[v]||0)+1)<2)continue;{r.serial=v;r.evidence.push('Прочитан тираж '+v+'.');break}}
+      runSet=null;const once=Object.keys(got);if(!r.serial&&once.length)r.check.push('Возможно, на карте есть тираж ('+once.slice(0,2).join(' или ')+'), но прочитан он неуверенно. Если видишь его, впиши вручную.')}
     if(pics.front&&window.CardMatch)try{r.fp=await CardMatch.print(pics.front.b,pics.front.box);r.fb=pics.front.box}catch{}
-    r.text=text.replace(/\n\s*\n+/g,'\n').trim();r.sh=sh;r.thumb=await dataUrl(await shrink((pics.front||pics.back).b,PHOTO,.72));if(PHOTO>200&&pics.front&&pics.back)r.thumb2=await dataUrl(await shrink(pics.back.b,PHOTO,.72));
+    r.text=text.replace(/\n\s*\n+/g,'\n').trim();r.sh={...sh,lines:sh.lines.map(({t,c,x,x1,y,h,side,pass,prose,w})=>({t,c,x,x1,y,h,side,pass,prose,w}))};r.thumb=await dataUrl(await shrink((pics.front||pics.back).b,PHOTO,.72));if(PHOTO>200&&pics.front&&pics.back)r.thumb2=await dataUrl(await shrink(pics.back.b,PHOTO,.72));
     cur=settle(r);busy=false;ready();say(`Готово за ${Math.round((Date.now()-t0)/1000)} с.`);show(true)}
   catch(e){console.error(e);runSet=null;busy=false;ready();say('Не получилось прочитать фото. Обнови страницу и попробуй ещё раз. Поиск по номеру ниже работает и без фото.')}};
 // другая коллекция: тот же текст разбираем заново
@@ -514,7 +569,7 @@ function picker(){
   $('pick').innerHTML=a.map(p=>`<button data-n="${esc(p.n)}" aria-pressed="${p.n===r.parallel}">${sw(p.n)}${esc(pl(p))}</button>`).join('');
   $('raw').textContent=r.text||'';$('tapbox').hidden=!(pics.front||pics.back);$('tap-s').textContent='Нажми на фото прямо по номеру или тиражу, и сканер прочитает этот участок крупно.';
   $('tap').innerHTML=['back','front','extra'].filter(k=>pics[k]).map(k=>`<img data-t="${k}" alt="${k==='back'?'Оборот карты':'Лицевая сторона карты'}" src="${pics[k].u}">`).join('')}
-$('numbers').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=cur.choices.find(x=>x.code===b.dataset.c);cur.code=c.code;cur.player=c.n;cur.club='';cur.choices=[];cur.unsure=false;cur.check=cur.check.filter(t=>!/^(Номер прочитан|Тираж не найден)/.test(t));if(cur.parallel===NONE)cur.parallel='';settle(cur);show()};
+$('numbers').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=cur.choices.find(x=>x.code===b.dataset.c);if(c.coll){cur.coll=c.coll;cur.subset=c.sub||'';cur.colls=[];cur.confidence.set='high'}cur.code=c.code;cur.player=c.n;cur.club='';cur.choices=[];cur.unsure=false;cur.check=cur.check.filter(t=>!/^(Номер прочитан|Тираж не найден)/.test(t));if(cur.parallel===NONE)cur.parallel='';settle(cur);show()};
 $('pick').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;cur.parallel=b.dataset.n;cur.confidence={...cur.confidence,parallel:'high'};check(cur);show()};
 // кнопки внизу: новая карта, сохранённая, сохранённая с правками
 function bar(){const r=cur,saved=!!r.savedId,ch=!saved||r.dirty;$('save').hidden=!ch;$('save').disabled=false;$('save').textContent=saved?'Сохранить правки':'В коллекцию';$('clear').hidden=ch;$('clear').textContent=r.mine?'К моим картам':'Следующая';$('drop').textContent=saved?'Удалить':'Не сохранять';$('drop').disabled=false;$('again').hidden=!!r.mine||!(pics.front||pics.back)}
